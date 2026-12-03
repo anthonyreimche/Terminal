@@ -2,7 +2,7 @@
 
 A console under the main view for scripted effects and for imaging services you set up yourself. Press **Ctrl+`** to open or close it, in any module. (Change the shortcut in Preferences ▸ Shortcuts.)
 
-Needs Safelight 3.2.5.
+Needs Safelight 3.2.9.
 
 ## Commands
 
@@ -14,7 +14,7 @@ Type `help` for the list, or `help <command>` for one. As you type, a list shows
 | `params [filter]` | The develop values `get` and `set` know |
 | `get <key>` / `set <key> <value> …` | Read or change values of the open photo; one `set` is one undo step |
 | `fx list` | Your effects |
-| `fx new <name> [--glsl\|--js]` | Write a new effect (GLSL by default) |
+| `fx new <name> [--glsl\|--js\|--gmic]` | Write a new effect (GLSL by default; G'MIC needs the G'MIC extension) |
 | `fx edit <name>` / `fx rm <name>` | Change or delete one |
 | `fx apply <name> [amount]` / `fx off <name>` | Turn a GLSL effect on (amount 0 to 1) or off on the open photo |
 | `run <name> [param=value …]` | Run a JavaScript effect on the photos; each result is a new photo |

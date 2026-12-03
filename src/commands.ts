@@ -121,6 +121,18 @@ function throwIfStopped(signal: AbortSignal): void {
   if (signal.aborted) throw new DOMException("Stopped", "AbortError");
 }
 
+/** `work`, or an AbortError as soon as `signal` fires. Core's render checks its
+ *  signal only between photos, so a one-photo render would otherwise hold
+ *  Ctrl+C until it ends; the abandoned render finishes unseen. */
+function untilStopped<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const stop = () => reject(new DOMException("Stopped", "AbortError"));
+    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+    if (signal.aborted) stop();
+    else signal.addEventListener("abort", stop, { once: true });
+  });
+}
+
 export function createCommands(services: Services): CommandTable {
   return {
     photos: {
@@ -179,7 +191,7 @@ export function createCommands(services: Services): CommandTable {
     fx: {
       summary: "scripted effects: list, new, edit, rm, apply, off",
       usage:
-        "fx list\nfx new <name> [--glsl|--js]\nfx edit <name>\nfx rm <name>\nfx apply <name> [amount]   (GLSL, on the open photo)\nfx off <name>",
+        "fx list\nfx new <name> [--glsl|--js|--gmic]\nfx edit <name>\nfx rm <name>\nfx apply <name> [amount]   (GLSL, on the open photo)\nfx off <name>",
       subcommands: ["list", "new", "edit", "rm", "apply", "off"],
       async run(ctx, words) {
         const [sub, ...rest] = words;
@@ -189,7 +201,7 @@ export function createCommands(services: Services): CommandTable {
           case "list":
             return listEffects(ctx, services);
           case "new": {
-            if (!name) usage("fx new <name> [--glsl|--js]");
+            if (!name) usage("fx new <name> [--glsl|--js|--gmic]");
             const slug = slugOf(name);
             if (!slug) throw new Error("Give the effect a name with letters or digits, at most 40 characters.");
             if (services.effects().some((e) => e.slug === slug)) throw new Error(`There is already an effect named "${name}". Use fx edit.`);
@@ -251,8 +263,8 @@ export function createCommands(services: Services): CommandTable {
         if (!params.ok) throw new Error(params.errors.join("; "));
         await eachPhoto(ctx, services, effect.slug, async (photo, line) => {
           line.update(`${services.displayName(photo)}: rendering…`);
-          const image = await services.renderForScript(photo);
-          throwIfStopped(ctx.signal);
+          const image = await untilStopped(services.renderForScript(photo), ctx.signal);
+          line.update(`${services.displayName(photo)}: running…`);
           const result = await services.runScript(effect.source, {
             image,
             params: params.values,
@@ -319,7 +331,7 @@ export function createCommands(services: Services): CommandTable {
 
 function listEffects(ctx: CommandContext, services: Services): void {
   const effects = services.effects();
-  if (!effects.length) return ctx.info("No effects yet. Make one with: fx new <name> [--glsl|--js]");
+  if (!effects.length) return ctx.info("No effects yet. Make one with: fx new <name> [--glsl|--js|--gmic]");
   for (const e of effects) {
     const header = parseHeader(e.source, e.kind);
     const engine = ENGINES[e.kind];
@@ -386,7 +398,7 @@ async function send(ctx: CommandContext, services: Services, endpoint: Endpoint,
   await eachPhoto(ctx, services, endpoint.slug, async (photo, line) => {
     const label = services.displayName(photo);
     line.update(`${label}: rendering…`);
-    const image = await services.renderForSend(photo, endpoint);
+    const image = await untilStopped(services.renderForSend(photo, endpoint), ctx.signal);
     const built = buildRequest(endpoint, image, { ...named, filename: label }, key);
     if (!built.ok) throw new Error(built.error);
     if (new URL(built.url).origin !== new URL(trial.url).origin) await ensureAccess(services, built.url, refused);

@@ -43,6 +43,8 @@ export function createServices(api: SafelightAPI, live: LiveEffects, edit: (targ
   }
 
   const topLevel = () => Object.entries(developStore().params).filter(([, v]) => typeof v === "number" || typeof v === "boolean");
+  /** A develop param looked up by a key the user typed; undefined when it isn't a top-level param. */
+  const paramEntry = (key: string) => Object.entries(developStore().params).find(([k]) => k === key);
 
   return {
     effects: () => readEffects(api.settings),
@@ -78,15 +80,17 @@ export function createServices(api: SafelightAPI, live: LiveEffects, edit: (targ
       ],
       get: (key) => {
         const state = developStore();
-        if (Object.hasOwn(state.params, key)) return (state.params as unknown as Record<string, unknown>)[key];
+        const entry = paramEntry(key);
+        if (entry) return entry[1];
         if (api.develop.adjustments.list().some((a) => a.key === key)) return api.develop.adjustments.get(key);
         return state.paramBag[key] ?? api.params.get(key)?.default;
       },
       set: (key, value) => {
         const state = developStore();
-        if (Object.hasOwn(state.params, key)) {
-          const current = (state.params as unknown as Record<string, unknown>)[key];
-          if (typeof current !== typeof value) return false;
+        const entry = paramEntry(key);
+        if (entry) {
+          if (typeof entry[1] !== typeof value) return false;
+          // key is user-typed; the typeof check above matches value to that param's type
           state.setParam(key as keyof typeof state.params, value as never);
           return true;
         }

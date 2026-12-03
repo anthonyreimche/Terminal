@@ -48,8 +48,7 @@ export function EndpointEditor(props: {
   onSave(record: Endpoint): Promise<void>;
   onClose(): void;
 }) {
-  const { Button, TextInput, NumberInput, TextArea, Select, Field, Toggle, Row, Stack } = api.ui;
-  const t = api.ui.tokens;
+  const { Button, TextInput, NumberInput, TextArea, Select, Field, Toggle, Row, Stack, Text } = api.ui;
   const [ep, setEp] = React.useState(props.record);
   const [fields, setFields] = React.useState(formatPairs(props.record.fields));
   const [headers, setHeaders] = React.useState(formatPairs(props.record.headers));
@@ -74,12 +73,13 @@ export function EndpointEditor(props: {
     }
   };
 
-  const mono = { fontFamily: t.fontCode, fontSize: 12 };
   return (
     <div style={{ height: "100%", overflow: "auto", padding: 8, boxSizing: "border-box" }}>
       <Stack gap={8}>
         <Row gap={6}>
-          <span style={{ color: t.textPrimary, fontSize: 12, flex: 1 }}>{ep.name}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Text>{ep.name}</Text>
+          </div>
           <Button size="sm" variant="primary" disabled={saving} onClick={() => void save()}>
             Save
           </Button>
@@ -87,7 +87,7 @@ export function EndpointEditor(props: {
             {props.isNew ? "Discard" : "Close"}
           </Button>
         </Row>
-        <Field label="Address" hint="{{name}} is filled from name=value when you send; {{filename}} is the photo's name.">
+        <Field label="Address">
           <Row gap={6}>
             <div style={{ width: 90 }}>
               <Select
@@ -101,7 +101,14 @@ export function EndpointEditor(props: {
               />
             </div>
             <div style={{ flex: 1 }}>
-              <TextInput aria-label="Address" spellCheck={false} style={mono} value={ep.url} onChange={(url) => patch({ url })} />
+              <TextInput
+                aria-label="Address"
+                title="{{name}} is filled from name=value when you send; {{filename}} is the photo's name."
+                spellCheck={false}
+                className="font-code"
+                value={ep.url}
+                onChange={(url) => patch({ url })}
+              />
             </div>
           </Row>
         </Field>
@@ -109,16 +116,23 @@ export function EndpointEditor(props: {
           <Select ariaLabel="Send the photo as" value={ep.send} onChange={(v) => patch({ send: v as SendAs })} options={SEND_OPTIONS} />
         </Field>
         {ep.send !== "body" && (
-          <Field label={ep.send === "multipart" ? "Image field" : "Image key"} hint={ep.send === "multipart" ? undefined : "Dots nest: input.image"}>
-            <TextInput aria-label="Image field" spellCheck={false} style={mono} value={ep.field} onChange={(field) => patch({ field })} />
+          <Field label={ep.send === "multipart" ? "Image field" : "Image key"}>
+            <TextInput
+              aria-label="Image field"
+              title={ep.send === "multipart" ? undefined : "Dots nest: input.image"}
+              spellCheck={false}
+              className="font-code"
+              value={ep.field}
+              onChange={(field) => patch({ field })}
+            />
           </Field>
         )}
         <Row gap={8}>
           <Field label="Format">
             <Select ariaLabel="Format" value={ep.format} onChange={(v) => patch({ format: v as SendFormat })} options={FORMAT_OPTIONS} />
           </Field>
-          <Field label="Long edge (px)" hint="0 for the original size">
-            <NumberInput aria-label="Long edge" min={0} max={16384} step={256} value={ep.longEdge ?? 0} onChange={(v) => patch({ longEdge: v > 0 ? v : null })} />
+          <Field label="Long edge (px)">
+            <NumberInput aria-label="Long edge" title="0 for the original size" min={0} max={16384} step={256} value={ep.longEdge ?? 0} onChange={(v) => patch({ longEdge: v > 0 ? v : null })} />
           </Field>
           {ep.format === "image/jpeg" && (
             <Field label="Quality">
@@ -126,8 +140,8 @@ export function EndpointEditor(props: {
             </Field>
           )}
         </Row>
-        <Field label={ep.send === "multipart" ? "Other form fields" : ep.send === "body" ? "Other fields (unused)" : "Other JSON keys"} hint="One name: value a line.">
-          <TextArea mono aria-label="Other fields" rows={3} value={fields} onChange={setFields} />
+        <Field label={ep.send === "multipart" ? "Other form fields" : ep.send === "body" ? "Other fields (unused)" : "Other JSON keys"}>
+          <TextArea mono aria-label="Other fields" title="One name: value a line." rows={3} value={fields} onChange={setFields} />
         </Field>
         <Field label="Key">
           <Stack gap={6}>
@@ -138,28 +152,52 @@ export function EndpointEditor(props: {
             />
             {ep.auth && (
               <Row gap={6}>
-                <TextInput aria-label="Key header" spellCheck={false} style={mono} value={ep.auth.header} onChange={(header) => patch({ auth: { ...ep.auth!, header } })} />
-                <TextInput aria-label="Key prefix" spellCheck={false} style={mono} value={ep.auth.prefix} onChange={(prefix) => patch({ auth: { ...ep.auth!, prefix } })} />
+                <TextInput
+                  aria-label="Key header"
+                  title={`Set the key itself with: api key ${ep.slug}`}
+                  spellCheck={false}
+                  className="font-code"
+                  value={ep.auth.header}
+                  onChange={(header) => patch({ auth: { ...ep.auth!, header } })}
+                />
+                <TextInput
+                  aria-label="Key prefix"
+                  title={`Set the key itself with: api key ${ep.slug}`}
+                  spellCheck={false}
+                  className="font-code"
+                  value={ep.auth.prefix}
+                  onChange={(prefix) => patch({ auth: { ...ep.auth!, prefix } })}
+                />
               </Row>
             )}
-            {ep.auth && <span style={{ color: t.textMuted, fontSize: 11 }}>Set the key itself with: api key {ep.slug}</span>}
           </Stack>
         </Field>
-        <Field label="Other headers" hint="One name: value a line.">
-          <TextArea mono aria-label="Other headers" rows={2} value={headers} onChange={setHeaders} />
+        <Field label="Other headers">
+          <TextArea mono aria-label="Other headers" title="One name: value a line." rows={2} value={headers} onChange={setHeaders} />
         </Field>
         <Field label="The answer is">
           <Select ariaLabel="The answer is" value={ep.reply} onChange={(v) => patch({ reply: v as ReplyAs })} options={REPLY_OPTIONS} />
         </Field>
         {ep.reply === "json" && (
-          <Field label="Image in the JSON" hint="Dot path to base64, a data URL or an image address: output.0.url">
-            <TextInput aria-label="Image path" spellCheck={false} style={mono} value={ep.path} onChange={(path) => patch({ path })} />
+          <Field label="Image in the JSON">
+            <TextInput
+              aria-label="Image path"
+              title="Dot path to base64, a data URL or an image address: output.0.url"
+              spellCheck={false}
+              className="font-code"
+              value={ep.path}
+              onChange={(path) => patch({ path })}
+            />
           </Field>
         )}
         {errors.length > 0 && (
-          <div role="status" style={{ color: t.labelRed, fontSize: 11 }}>
+          <div role="status">
             {errors.map((e) => (
-              <div key={e}>{e}</div>
+              <div key={e}>
+                <Text selectable tone="danger">
+                  {e}
+                </Text>
+              </div>
             ))}
           </div>
         )}

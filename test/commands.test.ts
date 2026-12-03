@@ -82,6 +82,18 @@ const glsl = (name: string, source = ENGINES.glsl.template): EffectRecord => ({ 
 const js = (name: string, source = ENGINES.js.template): EffectRecord => ({ name, slug: name.toLowerCase(), kind: "js", source });
 
 describe("fx", () => {
+  it("names all three kinds in its usage and in the empty list's hint", async () => {
+    const r = rig();
+    await r.t.submit("help fx");
+    await r.t.submit("fx new");
+    await r.t.submit("fx list");
+    const text = r.out().join("\n");
+    expect(text).toContain("fx new <name> [--glsl|--js|--gmic]\n");
+    expect(text).toContain("error:Usage: fx new <name> [--glsl|--js|--gmic]");
+    expect(text).toContain("info:No effects yet. Make one with: fx new <name> [--glsl|--js|--gmic]");
+    expect(text).not.toContain("[--glsl|--js]");
+  });
+
   it("opens a new GLSL effect from the template in the editor", async () => {
     const r = rig();
     await r.t.submit("fx new Warm");
@@ -182,6 +194,17 @@ describe("run", () => {
     await r.t.submit("run warm");
     expect(r.services.runScript).not.toHaveBeenCalled();
     expect(r.out()).toEqual(['error:unknown param "size"; levels must be a number', "error:Warm is a live effect: use fx apply warm"]);
+  });
+
+  it("says the script is running once the render is done, for a script that never reports progress", async () => {
+    const r = rig({ effects: [js("Post")] });
+    let during = "";
+    vi.mocked(r.services.runScript).mockImplementationOnce(async (_src, o) => {
+      during = r.t.getSnapshot().lines.at(-1)?.text ?? "";
+      return o.image;
+    });
+    await r.t.submit("run post");
+    expect(during).toBe("a.NEF: running…");
   });
 
   it("goes on past a photo that fails", async () => {
@@ -307,3 +330,43 @@ describe("G'MIC effects", () => {
   });
 });
 
+
+describe("Ctrl+C while a photo is rendering", () => {
+  /** A render that never ends, and a promise that settles once it has begun. */
+  function stuckRender() {
+    let begun!: () => void;
+    const started = new Promise<void>((resolve) => (begun = resolve));
+    const render = () => {
+      begun();
+      return new Promise<never>(() => {});
+    };
+    return { started, render };
+  }
+
+  it("stops run at once instead of waiting for the render", async () => {
+    const r = rig({ effects: [js("Post")] });
+    const stuck = stuckRender();
+    r.services.renderForScript = stuck.render;
+    const done = r.t.submit("run post");
+    await stuck.started;
+    r.t.cancel();
+    await done;
+    expect(r.out()).toContain("info:a.NEF: stopped");
+    expect(r.t.getSnapshot().busy).toBe(false);
+    expect(r.services.runScript).not.toHaveBeenCalled();
+    expect(r.imports).toEqual([]);
+  });
+
+  it("stops api send at once instead of waiting for the render", async () => {
+    const r = rig({ endpoints: [{ ...defaultEndpoint("Up", "https://api.example.com/up"), auth: null }] });
+    const stuck = stuckRender();
+    r.services.renderForSend = stuck.render;
+    const done = r.t.submit("api send up");
+    await stuck.started;
+    r.t.cancel();
+    await done;
+    expect(r.out()).toContain("info:a.NEF: stopped");
+    expect(r.t.getSnapshot().busy).toBe(false);
+    expect(r.fetches).toEqual([]);
+  });
+});

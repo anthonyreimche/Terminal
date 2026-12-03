@@ -7,11 +7,13 @@ import * as React from "react";
 import type {
   KeyActionContribution,
   PanelContribution,
+  PanelProps,
   ParamScope,
   ProcessingStageContribution,
   SafelightAPI,
   SettingsContribution,
   SliderProps,
+  TextProps,
 } from "../../src/safelight";
 import { EXTENSION_ID } from "../../src/ids";
 
@@ -101,17 +103,28 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
         label,
         React.createElement("input", { type: "checkbox", checked, onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.checked) }),
       ),
-    Field: ({ label, children }: { label?: React.ReactNode; children?: React.ReactNode }) => React.createElement("div", null, label, children),
+    Field: ({ label, hint, children }: { label?: React.ReactNode; hint?: React.ReactNode; children?: React.ReactNode }) =>
+      React.createElement("div", { "data-field": "" }, label, children, hint != null && React.createElement("p", null, hint)),
     Section: ({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) =>
       React.createElement("section", null, React.createElement("h3", null, title), children),
     Row: box,
     Stack: box,
+    Text: ({ tone = "primary", size = "sm", mono, selectable, truncate: _t, role, title, children }: TextProps) =>
+      React.createElement(
+        "span",
+        { "data-text": "", "data-tone": tone, "data-size": size, "data-mono": mono ? "true" : undefined, "data-selectable": selectable ? "true" : undefined, role, title },
+        children,
+      ),
     tokens: new Proxy({}, { get: (_, key) => `var(--${String(key)})` }),
   };
 
   function Slider(props: SliderProps) {
     rig.sliders.push(props);
     return React.createElement("div", { "data-slider": props.label }, `${props.label} ${props.value}`);
+  }
+
+  function Panel({ title, defaultOpen, children }: PanelProps) {
+    return React.createElement("section", { "data-panel": title, "data-default-open": String(defaultOpen ?? true) }, children);
   }
 
   const members = {
@@ -150,7 +163,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       requestAccess: async (url: string) => (rig.access.push(url), true),
     },
     ui,
-    components: { Slider },
+    components: { Panel, Slider },
     develop: { useParamScope },
   };
 

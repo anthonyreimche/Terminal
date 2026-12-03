@@ -72,6 +72,7 @@ function Console({ deps }: { deps: PanelDeps }) {
   const [selected, setSelected] = React.useState(0);
   const input = React.useRef<HTMLInputElement>(null);
   const scroller = React.useRef<HTMLDivElement>(null);
+  const atEnd = React.useRef(true);
   const placeCursor = React.useRef<number | null>(null);
   const t = api.ui.tokens;
 
@@ -89,6 +90,19 @@ function Console({ deps }: { deps: PanelDeps }) {
   React.useLayoutEffect(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
+  }, [snap.lines]);
+
+  // Lines grow taller without changing (Larger text, a narrower panel), and
+  // the newest should stay in view then too, unless the reader scrolled back.
+  React.useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const follow = new ResizeObserver(() => {
+      if (atEnd.current) el.scrollTop = el.scrollHeight;
+    });
+    follow.observe(el);
+    for (const line of Array.from(el.children)) follow.observe(line);
+    return () => follow.disconnect();
   }, [snap.lines]);
 
   React.useLayoutEffect(() => {
@@ -114,7 +128,7 @@ function Console({ deps }: { deps: PanelDeps }) {
   const colour: Record<LineKind, string> = {
     input: t.textSecondary,
     output: t.textPrimary,
-    error: t.labelRed,
+    error: t.danger,
     info: t.textMuted,
   };
 
@@ -179,12 +193,21 @@ function Console({ deps }: { deps: PanelDeps }) {
   const listId = "terminal-suggestions";
   return (
     <div
-      style={{ display: "flex", flexDirection: "column", height: "100%", background: t.surface0, fontFamily: t.fontCode, fontSize: 12 }}
+      style={{ display: "flex", flexDirection: "column", height: "100%", background: t.surface0, fontFamily: t.fontCode, fontSize: t.textSm }}
       onMouseUp={() => {
         if (!window.getSelection()?.toString()) input.current?.focus();
       }}
     >
-      <div ref={scroller} role="log" aria-live="polite" style={{ flex: 1, overflow: "auto", padding: "4px 8px", userSelect: "text" }}>
+      <div
+        ref={scroller}
+        role="log"
+        aria-live="polite"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 2;
+        }}
+        style={{ flex: 1, overflow: "auto", padding: "4px 8px", userSelect: "text" }}
+      >
         {snap.lines.length === 0 && <div style={{ color: t.textMuted }}>Terminal. Type help for the commands; Tab takes a suggestion.</div>}
         {snap.lines.map((line) => (
           <div key={line.id} style={{ color: colour[line.kind], whiteSpace: "pre-wrap", wordBreak: "break-word", minHeight: "1.4em" }}>

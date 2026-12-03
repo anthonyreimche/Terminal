@@ -2,17 +2,20 @@
 // from the field (which keeps focus), and the mouse can pick from.
 
 import { React, api } from "../rt";
+import type { ListPlace } from "./place-list";
 import type { Suggestion } from "./suggest";
 
 const VISIBLE = 8;
 const ROW = 20;
+/** The list's tallest, before any room it is placed in cuts it shorter. */
+export const LIST_MAX_HEIGHT = VISIBLE * ROW + 4;
 
 export function SuggestionList(props: {
   id: string;
   items: readonly Suggestion[];
   selected: number;
-  /** Which side of its container the list sits on. */
-  side: "above" | "below";
+  /** Which side of its container the list sits on, or a place inside it. */
+  side: "above" | "below" | ListPlace;
   onPick(index: number): void;
 }) {
   const t = api.ui.tokens;
@@ -21,6 +24,8 @@ export function SuggestionList(props: {
     list.current?.querySelector<HTMLElement>(`[data-index="${props.selected}"]`)?.scrollIntoView?.({ block: "nearest" });
   }, [props.selected]);
   const detail = props.items[props.selected]?.detail;
+  const place =
+    props.side === "above" ? { bottom: "100%" } : props.side === "below" ? { top: "100%" } : { ...props.side, maxHeight: Math.min(LIST_MAX_HEIGHT, props.side.maxHeight) };
   return (
     <div
       ref={list}
@@ -28,21 +33,19 @@ export function SuggestionList(props: {
       role="listbox"
       aria-label="Suggestions"
       onMouseDown={(e) => e.preventDefault()}
+      className="rounded-md border border-border bg-surface-2"
       style={{
         position: "absolute",
         left: 8,
-        [props.side === "above" ? "bottom" : "top"]: "100%",
         zIndex: 10,
         minWidth: 220,
         maxWidth: "calc(100% - 16px)",
-        maxHeight: VISIBLE * ROW + 4,
+        maxHeight: LIST_MAX_HEIGHT,
+        ...place,
         overflowY: "auto",
-        background: t.surface2,
-        border: `1px solid ${t.border}`,
-        borderRadius: 4,
-        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.35)",
+        boxShadow: t.shadowMenu,
         fontFamily: t.fontCode,
-        fontSize: 12,
+        fontSize: t.textSm,
         padding: 2,
       }}
     >

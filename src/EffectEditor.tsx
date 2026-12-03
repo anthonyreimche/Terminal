@@ -1,7 +1,8 @@
 // Editing an effect's source. Save checks the header, the GLSL body and (for
 // GLSL, where WebGL2 is there) compiles it, and keeps it only without errors.
 
-import { SuggestionList } from "./console/SuggestionList";
+import { caretLine, placeBesideCaret, type ListPlace } from "./console/place-list";
+import { LIST_MAX_HEIGHT, SuggestionList } from "./console/SuggestionList";
 import { applyCode, suggestCode } from "./effects/code-suggest";
 import type { EffectRecord } from "./library";
 import { ENGINES } from "./effects/engines";
@@ -33,14 +34,16 @@ export function EffectEditor(props: {
   onSave(record: EffectRecord): void;
   onClose(): void;
 }) {
-  const { Button, TextArea, Row } = api.ui;
-  const t = api.ui.tokens;
+  const { Button, TextArea, Row, Text } = api.ui;
   const [source, setSource] = React.useState(props.record.source);
   const [check, setCheck] = React.useState<EffectCheck | null>(null);
   const [caret, setCaret] = React.useState(0);
   const [open, setOpen] = React.useState(false);
   const [selected, setSelected] = React.useState(0);
+  const [place, setPlace] = React.useState<ListPlace>({ top: 0, maxHeight: LIST_MAX_HEIGHT });
+  const [scrolled, setScrolled] = React.useState(0);
   const area = React.useRef<HTMLTextAreaElement | null>(null);
+  const box = React.useRef<HTMLDivElement>(null);
   const placeCaret = React.useRef<number | null>(null);
   const engine = ENGINES[props.record.kind];
   const kind = props.record.kind === "gmic" ? null : props.record.kind;
@@ -48,6 +51,15 @@ export function EffectEditor(props: {
   const suggestions = React.useMemo(() => (open && kind ? suggestCode(source, caret, kind) : null), [open, kind, source, caret]);
   const items = suggestions?.items ?? [];
   const showing = items.length > 0;
+
+  React.useLayoutEffect(() => {
+    const el = area.current;
+    const wrapper = box.current;
+    if (!showing || !el || !wrapper) return;
+    const list = wrapper.querySelector<HTMLElement>('[role="listbox"]');
+    const height = Math.min(LIST_MAX_HEIGHT, list?.scrollHeight ?? LIST_MAX_HEIGHT) + 2;
+    setPlace(placeBesideCaret(caretLine(el, caret), wrapper.clientHeight, height));
+  }, [showing, caret, source, items, selected, scrolled]);
 
   React.useLayoutEffect(() => {
     if (placeCaret.current === null || !area.current) return;
@@ -102,9 +114,11 @@ export function EffectEditor(props: {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", gap: 6, padding: 6, boxSizing: "border-box" }}>
       <Row gap={6}>
-        <span style={{ color: t.textPrimary, fontSize: 12, flex: 1 }}>
-          {props.record.name} <span style={{ color: t.textMuted }}>· {engine.label}{engine.live ? " · live" : " · run"}</span>
-        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Text>
+            {props.record.name} <Text tone="muted">· {engine.label}{engine.live ? " · live" : " · run"}</Text>
+          </Text>
+        </div>
         <Button size="sm" variant="primary" onClick={save}>
           Save
         </Button>
@@ -112,7 +126,7 @@ export function EffectEditor(props: {
           {props.isNew ? "Discard" : "Close"}
         </Button>
       </Row>
-      <div style={{ position: "relative", flex: 1, minHeight: 80, display: "flex" }}>
+      <div ref={box} style={{ position: "relative", flex: 1, minHeight: 80, display: "flex" }}>
         <TextArea
           mono
           aria-label={`${props.record.name} source`}
@@ -136,23 +150,28 @@ export function EffectEditor(props: {
             area.current = e.currentTarget;
             setCaret(e.currentTarget.selectionStart);
           }}
+          onScroll={() => setScrolled((n) => n + 1)}
           onMouseDown={() => setOpen(false)}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
-          style={{ flex: 1, resize: "none", fontFamily: t.fontCode, fontSize: 12 }}
+          style={{ flex: 1, resize: "none" }}
         />
-        {showing && <SuggestionList id="terminal-code-suggestions" items={items} selected={selected} side="above" onPick={accept} />}
+        {showing && <SuggestionList id="terminal-code-suggestions" items={items} selected={selected} side={place} onPick={accept} />}
       </div>
       {check && (check.errors.length > 0 || check.warnings.length > 0) && (
-        <div role="status" style={{ fontFamily: t.fontCode, fontSize: 11, maxHeight: 80, overflow: "auto" }}>
+        <div role="status" style={{ maxHeight: 80, overflow: "auto" }}>
           {check.errors.map((e, i) => (
-            <div key={`e${i}`} style={{ color: t.labelRed }}>
-              {describe(e)}
+            <div key={`e${i}`}>
+              <Text mono selectable tone="danger">
+                {describe(e)}
+              </Text>
             </div>
           ))}
           {check.warnings.map((e, i) => (
-            <div key={`w${i}`} style={{ color: t.textMuted }}>
-              {describe(e)}
+            <div key={`w${i}`}>
+              <Text mono selectable tone="muted">
+                {describe(e)}
+              </Text>
             </div>
           ))}
         </div>

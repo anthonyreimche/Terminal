@@ -2,7 +2,7 @@
 // step with the settings, and the panels as a person uses them.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import manifest from "../safelight.json";
 import { ENGINES } from "../src/effects/engines";
 import { EXTENSION_ID } from "../src/ids";
@@ -102,7 +102,7 @@ describe("the Terminal panel", () => {
     await act(async () => {
       fireEvent.keyDown(input, { key: "Enter" });
     });
-    expect(await screen.findByText("No effects yet. Make one with: fx new <name> [--glsl|--js]")).toBeTruthy();
+    expect(await screen.findByText("No effects yet. Make one with: fx new <name> [--glsl|--js|--gmic]")).toBeTruthy();
     fireEvent.keyDown(input, { key: "ArrowUp" });
     expect(input.value).toBe("fx list ");
     fireEvent.keyDown(input, { key: "l", ctrlKey: true });
@@ -127,6 +127,8 @@ describe("the Terminal panel", () => {
     fireEvent.change(source, { target: { value: "// @param mix float 1\nc *= mix;" } });
     await click(screen.getByText("Save"));
     expect(screen.getByRole("status").textContent).toBe('line 1: "mix" is a GLSL name; pick another');
+    const problem = screen.getByRole("status").querySelector("[data-text]") as HTMLElement;
+    expect(problem.dataset).toMatchObject({ tone: "danger", size: "sm", mono: "true", selectable: "true" });
     expect(rig.settings.get("effects")).toBeUndefined();
     fireEvent.change(source, { target: { value: "// @param gain float 0 2 1\nc *= gain;" } });
     await click(screen.getByText("Save"));
@@ -135,12 +137,91 @@ describe("the Terminal panel", () => {
     expect(await screen.findByText("Saved Glow. Turn it on with: fx apply glow")).toBeTruthy();
   });
 
+  it("sets the console in the code font at the kit's small size", () => {
+    const { panel } = start();
+    render(panel(PANEL_ID));
+    const root = screen.getByRole("log").parentElement!;
+    expect(root.style.fontFamily).toBe("var(--fontCode)");
+    expect(root.style.fontSize).toBe("var(--textSm)");
+  });
+
+  it("keeps the newest line in view when the lines grow taller, unless scrolled back", async () => {
+    const observers: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          observers.push(cb);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const { panel } = start();
+      render(panel(PANEL_ID));
+      await enter(screen.getByLabelText("Command"), "photos");
+      const log = screen.getByRole("log");
+      let height = 300;
+      let top = 200;
+      Object.defineProperty(log, "scrollHeight", { configurable: true, get: () => height });
+      Object.defineProperty(log, "clientHeight", { configurable: true, get: () => 100 });
+      Object.defineProperty(log, "scrollTop", { configurable: true, get: () => top, set: (v: number) => void (top = v) });
+      const resize = () => act(() => observers.forEach((cb) => cb([], {} as ResizeObserver)));
+      fireEvent.scroll(log);
+      height = 420;
+      resize();
+      expect(top).toBe(420);
+      top = 40;
+      fireEvent.scroll(log);
+      height = 500;
+      resize();
+      expect(top).toBe(40);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("writes an error line in the theme's danger colour", async () => {
+    const { panel } = start();
+    render(panel(PANEL_ID));
+    await enter(screen.getByLabelText("Command"), "nosuchcommand");
+    const lines = Array.from(screen.getByRole("log").children) as HTMLElement[];
+    expect(lines.some((l) => l.style.color === "var(--danger)")).toBe(true);
+  });
+
+  it("titles the editors and lists an endpoint's problems in the kit's text", async () => {
+    const { panel } = start();
+    render(panel(PANEL_ID));
+    await enter(screen.getByLabelText("Command"), "api new Up");
+    const name = await screen.findByText("Up");
+    expect(name.dataset).toMatchObject({ text: "", tone: "primary", size: "sm" });
+    await click(screen.getByText("Save"));
+    const problem = screen.getByRole("status").querySelector("[data-text]") as HTMLElement;
+    expect(problem.dataset).toMatchObject({ tone: "danger", selectable: "true" });
+  });
+
   it("masks a key as it is typed", async () => {
     const { panel } = start({ endpoints: [{ name: "Up", url: "https://api.example.com" }] });
     render(panel(PANEL_ID));
     await enter(screen.getByLabelText("Command"), "api key up");
     const prompt = (await screen.findByLabelText("Key for Up:")) as HTMLInputElement;
     expect(prompt.type).toBe("password");
+  });
+
+  it("explains the endpoint's fields in tooltips, not lines in the panel", async () => {
+    const { panel } = start();
+    render(panel(PANEL_ID));
+    await enter(screen.getByLabelText("Command"), "api new Up https://api.example.com/v1");
+    const address = (await screen.findByLabelText("Address")) as HTMLInputElement;
+    expect(address.title).toContain("{{filename}} is the photo's name");
+    expect(screen.queryByText(/is the photo's name/)).toBeNull();
+    expect(screen.getByLabelText("Long edge").title).toBe("0 for the original size");
+    expect(screen.getByLabelText("Other fields").title).toBe("One name: value a line.");
+    expect(screen.queryByText(/Set the key itself/)).toBeNull();
+    expect(screen.getByLabelText("Key header").title).toBe("Set the key itself with: api key up");
+    expect(screen.getByLabelText("Key prefix").title).toBe("Set the key itself with: api key up");
   });
 
   it("asks for the address when an endpoint is saved", async () => {
@@ -185,6 +266,17 @@ describe("suggestions", () => {
     expect(screen.getByRole("listbox").textContent).toContain("your effects");
   });
 
+  it("wears the menu surface and the console's type", () => {
+    const { panel } = start();
+    render(panel(PANEL_ID));
+    type(screen.getByLabelText("Command") as HTMLInputElement, "fx ");
+    const list = screen.getByRole("listbox");
+    expect(list.style.boxShadow).toBe("var(--shadowMenu)");
+    expect(list.style.fontFamily).toBe("var(--fontCode)");
+    expect(list.style.fontSize).toBe("var(--textSm)");
+    expect(list.className).not.toContain("shadow-xl");
+  });
+
   it("takes a suggestion that is clicked, and closes with Escape", () => {
     const { panel } = start();
     render(panel(PANEL_ID));
@@ -221,6 +313,19 @@ describe("suggestions", () => {
     expect(screen.getByRole("listbox").textContent).toContain("float param, 0 to 2");
   });
 
+  it("places the editor's list beside the caret's line, inside the editor, not over its title", async () => {
+    const { panel } = start();
+    render(panel(PANEL_ID));
+    await enter(screen.getByLabelText("Command"), "fx new Glow");
+    const source = (await screen.findByLabelText("Glow source")) as HTMLTextAreaElement;
+    Object.defineProperty(source.parentElement!, "clientHeight", { configurable: true, get: () => 300 });
+    type(source, "c = mi");
+    const list = screen.getByRole("listbox");
+    expect(list.style.bottom).toBe("");
+    expect(parseFloat(list.style.top)).toBeGreaterThan(0);
+    expect(parseFloat(list.style.maxHeight)).toBeLessThanOrEqual(300 - parseFloat(list.style.top));
+  });
+
   it("opens the editor's list with Ctrl+Space and closes it with Escape", async () => {
     const { panel } = start();
     render(panel(PANEL_ID));
@@ -235,10 +340,58 @@ describe("suggestions", () => {
 });
 
 describe("the Script Effects panel", () => {
-  it("says how to make an effect while there are none", () => {
+  it("says there are none, with how to make one in its tooltip", () => {
     const { panel } = start();
     render(panel(EFFECTS_PANEL_ID));
-    expect(screen.getByText(/No live effects yet/)).toBeTruthy();
+    const empty = screen.getByText("No live effects");
+    expect(empty.title).toBe("Open the Terminal and type fx new <name>");
+    expect(empty.dataset).toMatchObject({ text: "", tone: "muted", size: "sm" });
+  });
+
+  it("lays out in core's Panel under its dock title, as the core panels do, with or without effects", () => {
+    const empty = start();
+    render(empty.panel(EFFECTS_PANEL_ID));
+    expect(screen.getByText("No live effects").closest("[data-panel]")?.getAttribute("data-panel")).toBe("Script Effects");
+    cleanup();
+    deactivate();
+    const { panel } = start({ effects: [WARM] });
+    const { container } = render(panel(EFFECTS_PANEL_ID));
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.dataset.panel).toBe("Script Effects");
+    expect(root.style.padding).toBe("");
+    expect(root.querySelector('[data-slider="Amount"]')).not.toBeNull();
+  });
+
+  it("shows values snapped to each slider's step", () => {
+    const source = "// @param gain float 0 0.7 0.35 Gain\nc *= gain;\n";
+    const { panel, rig } = start({ effects: [{ name: "Gain", kind: "glsl", source }] });
+    rig.bag["terminal.fx.gain.fx_amount"] = 0.123456;
+    rig.bag["terminal.fx.gain.gain"] = 0.123456789;
+    render(panel(EFFECTS_PANEL_ID));
+    const amount = rig.sliders.filter((s) => s.label === "Amount").at(-1)!;
+    const gain = rig.sliders.filter((s) => s.label === "Gain").at(-1)!;
+    expect(amount.value).toBe(0.12);
+    expect(gain.step).toBe(0.001);
+    expect(gain.value).toBe(0.123);
+  });
+
+  it("sets a param without a range as a row, its label beside the number like a slider's", () => {
+    const source = "// @param gain float 1.0 Gain\nc *= gain;\n";
+    const { panel } = start({ effects: [{ name: "Gain", kind: "glsl", source }] });
+    render(panel(EFFECTS_PANEL_ID));
+    const input = screen.getByLabelText("Gain");
+    expect(document.querySelector("[data-field]")).toBeNull();
+    const label = Array.from(input.parentElement!.children).find((c) => c.textContent === "Gain") as HTMLElement;
+    expect(label.dataset).toMatchObject({ text: "", tone: "secondary", size: "sm" });
+  });
+
+  it("keeps a slider over a very narrow range from crashing the panel", () => {
+    const source = "// @param tiny float 0 1e-120 0 Tiny\nc *= 1.0;\n";
+    const { panel, rig } = start({ effects: [{ name: "Tiny", kind: "glsl", source }] });
+    rig.bag["terminal.fx.tiny.tiny"] = 5e-121;
+    render(panel(EFFECTS_PANEL_ID));
+    const tiny = rig.sliders.filter((s) => s.label === "Tiny").at(-1)!;
+    expect(Number.isFinite(tiny.value)).toBe(true);
   });
 
   it("shows Amount and each param, writing the photo's values with one undo step per release", () => {

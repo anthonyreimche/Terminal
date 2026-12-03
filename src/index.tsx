@@ -7,7 +7,7 @@ import { suggestLine } from "./console/suggest";
 import { Terminal } from "./console/terminal";
 import { webglCompiler, type Compile } from "./effects/glsl";
 import { LiveEffects } from "./effects/live";
-import { makeEffectsPanel } from "./EffectsPanel";
+import { EFFECTS_PANEL_TITLE, makeEffectsPanel } from "./EffectsPanel";
 import { extensionCommands } from "./extension-commands";
 import type { Endpoint } from "./endpoints/endpoint";
 import { EFFECTS_PANEL_ID, PANEL_ID, TOGGLE_ACTION, TOGGLE_COMBO } from "./ids";
@@ -117,7 +117,7 @@ export function activate(api: SafelightAPI, compiler: () => Compile | null = laz
 
   api.registerPanel({
     id: EFFECTS_PANEL_ID,
-    title: "Script Effects",
+    title: EFFECTS_PANEL_TITLE,
     component: makeEffectsPanel(effects, (slug) => live.has(slug)),
   });
 
