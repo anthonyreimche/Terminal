@@ -47,11 +47,13 @@ export interface Services {
   };
   showEffectsPanel(): void;
 
-  renderForScript(photo: CatalogPhoto): Promise<FloatImage>;
+  /** Rejects with an AbortError once `signal` fires, partway through the photo too. */
+  renderForScript(photo: CatalogPhoto, signal: AbortSignal): Promise<FloatImage>;
   runScript(source: string, opts: Omit<RunOptions, "createWorker">): Promise<FloatImage>;
   timeLimitMs(): number;
   encodePng(image: FloatImage): Promise<Blob>;
-  renderForSend(photo: CatalogPhoto, endpoint: Endpoint): Promise<SendImage>;
+  /** Rejects with an AbortError once `signal` fires, partway through the photo too. */
+  renderForSend(photo: CatalogPhoto, endpoint: Endpoint, signal: AbortSignal): Promise<SendImage>;
   importBeside(photo: CatalogPhoto, data: Blob, slug: string, ext: string): Promise<{ ok: true; name: string } | { ok: false; error: string }>;
 
   network: {
@@ -119,18 +121,6 @@ function parseValue(text: string, kind: DevelopKey["kind"]): number | boolean {
 
 function throwIfStopped(signal: AbortSignal): void {
   if (signal.aborted) throw new DOMException("Stopped", "AbortError");
-}
-
-/** `work`, or an AbortError as soon as `signal` fires. Core's render checks its
- *  signal only between photos, so a one-photo render would otherwise hold
- *  Ctrl+C until it ends; the abandoned render finishes unseen. */
-function untilStopped<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const stop = () => reject(new DOMException("Stopped", "AbortError"));
-    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
-    if (signal.aborted) stop();
-    else signal.addEventListener("abort", stop, { once: true });
-  });
 }
 
 export function createCommands(services: Services): CommandTable {
@@ -263,7 +253,7 @@ export function createCommands(services: Services): CommandTable {
         if (!params.ok) throw new Error(params.errors.join("; "));
         await eachPhoto(ctx, services, effect.slug, async (photo, line) => {
           line.update(`${services.displayName(photo)}: rendering…`);
-          const image = await untilStopped(services.renderForScript(photo), ctx.signal);
+          const image = await services.renderForScript(photo, ctx.signal);
           line.update(`${services.displayName(photo)}: running…`);
           const result = await services.runScript(effect.source, {
             image,
@@ -398,7 +388,7 @@ async function send(ctx: CommandContext, services: Services, endpoint: Endpoint,
   await eachPhoto(ctx, services, endpoint.slug, async (photo, line) => {
     const label = services.displayName(photo);
     line.update(`${label}: rendering…`);
-    const image = await untilStopped(services.renderForSend(photo, endpoint), ctx.signal);
+    const image = await services.renderForSend(photo, endpoint, ctx.signal);
     const built = buildRequest(endpoint, image, { ...named, filename: label }, key);
     if (!built.ok) throw new Error(built.error);
     if (new URL(built.url).origin !== new URL(trial.url).origin) await ensureAccess(services, built.url, refused);

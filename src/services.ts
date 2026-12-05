@@ -10,6 +10,25 @@ import { bytesToFloats, decodeImage, encodePng, importBeside } from "./pixels";
 import type { CatalogPhoto, ExportSettings, SafelightAPI } from "./safelight";
 import { scriptSize, timeLimitSeconds } from "./settings";
 
+/** A photo's render for a script or an endpoint. Core stops it partway
+ *  through the photo when `signal` fires and resolves without it. */
+export async function renderPhoto(
+  api: { export: Pick<SafelightAPI["export"], "renderPhotos"> },
+  photo: CatalogPhoto,
+  settings: Partial<ExportSettings>,
+  signal: AbortSignal,
+): Promise<Blob> {
+  const [rendered] = await api.export.renderPhotos(
+    [photo],
+    { colorSpace: "srgb", includeMetadata: false, sharpenAmount: 0, pngBitDepth: 8, ...settings },
+    undefined,
+    { processors: false, signal },
+  );
+  if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+  if (!rendered?.blob) throw new Error("Safelight couldn't render the photo");
+  return rendered.blob;
+}
+
 export function createServices(api: SafelightAPI, live: LiveEffects, edit: (target: EditTarget) => void, onEffectsSaved: () => void): Services {
   const sessionKeys = new Map<string, string>();
   const keyName = (slug: string) => `key.${slug}`;
@@ -30,17 +49,6 @@ export function createServices(api: SafelightAPI, live: LiveEffects, edit: (targ
     const active = photos.find((p) => p.id === activePhotoId);
     return active ? [active] : [];
   };
-
-  async function render(photo: CatalogPhoto, settings: Partial<ExportSettings>): Promise<Blob> {
-    const [rendered] = await api.export.renderPhotos(
-      [photo],
-      { colorSpace: "srgb", includeMetadata: false, sharpenAmount: 0, pngBitDepth: 8, ...settings },
-      undefined,
-      { processors: false },
-    );
-    if (!rendered?.blob) throw new Error("Safelight couldn't render the photo");
-    return rendered.blob;
-  }
 
   const topLevel = () => Object.entries(developStore().params).filter(([, v]) => typeof v === "number" || typeof v === "boolean");
   /** A develop param looked up by a key the user typed; undefined when it isn't a top-level param. */
@@ -107,16 +115,17 @@ export function createServices(api: SafelightAPI, live: LiveEffects, edit: (targ
       if (!api.dock.isPanelOpen(EFFECTS_PANEL_ID)) api.dock.togglePanel(EFFECTS_PANEL_ID, { direction: "right", width: 280 });
     },
 
-    renderForScript: async (photo) => {
+    renderForScript: async (photo, signal) => {
       const size = scriptSize(api.settings);
-      const decoded = await decodeImage(await render(photo, { format: "image/png", longEdge: size || null }));
+      const decoded = await decodeImage(await renderPhoto(api, photo, { format: "image/png", longEdge: size || null }, signal));
       return bytesToFloats(decoded.data, decoded.width, decoded.height);
     },
     runScript: (source, opts) => runJsEffect(source, opts),
     timeLimitMs: () => timeLimitSeconds(api.settings) * 1000,
     encodePng,
-    renderForSend: async (photo, endpoint) => {
-      const blob = await render(photo, { format: endpoint.format, longEdge: endpoint.longEdge, quality: endpoint.quality });
+    renderForSend: async (photo, endpoint, signal) => {
+      const settings = { format: endpoint.format, longEdge: endpoint.longEdge, quality: endpoint.quality };
+      const blob = await renderPhoto(api, photo, settings, signal);
       return { bytes: new Uint8Array(await blob.arrayBuffer()), type: endpoint.format };
     },
     importBeside: (photo, data, slug, ext) =>

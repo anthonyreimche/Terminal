@@ -516,13 +516,7 @@ function _e(e, t) {
 function ve(e) {
 	if (e.aborted) throw new DOMException("Stopped", "AbortError");
 }
-function ye(e, t) {
-	return new Promise((n, r) => {
-		let i = () => r(new DOMException("Stopped", "AbortError"));
-		e.then(n, r).finally(() => t.removeEventListener("abort", i)), t.aborted ? i() : t.addEventListener("abort", i, { once: !0 });
-	});
-}
-function be(e) {
+function ye(e) {
 	return {
 		photos: {
 			summary: "the photos commands work on",
@@ -582,7 +576,7 @@ function be(e) {
 			async run(t, n) {
 				let [i, ...a] = n, { positional: o, flags: c } = r(a), l = o[0];
 				switch (i) {
-					case "list": return xe(t, e);
+					case "list": return be(t, e);
 					case "new": {
 						l || L("fx new <name> [--glsl|--js|--gmic]");
 						let n = s(l);
@@ -654,9 +648,9 @@ function be(e) {
 				if (!l.ok) throw Error(`${o.name}: ${l.errors.map((e) => `line ${e.line}: ${e.message}`).join("; ")}`);
 				let u = d(l.params, a);
 				if (!u.ok) throw Error(u.errors.join("; "));
-				await Se(t, e, o.slug, async (n, r) => {
+				await xe(t, e, o.slug, async (n, r) => {
 					r.update(`${e.displayName(n)}: rendering…`);
-					let i = await ye(e.renderForScript(n), t.signal);
+					let i = await e.renderForScript(n, t.signal);
 					r.update(`${e.displayName(n)}: running…`);
 					let a = await e.runScript(o.source, {
 						image: i,
@@ -722,14 +716,14 @@ function be(e) {
 						let i = await e.keys.set(n.slug, r.trim());
 						return t.print(i ? `Key kept for ${n.name}.` : `Key held for ${n.name} until Safelight closes: this computer has no keychain.`);
 					}
-					case "send": return Ce(t, e, z(e, l, "api send <name> [placeholder=value …]"), c);
+					case "send": return Se(t, e, z(e, l, "api send <name> [placeholder=value …]"), c);
 					default: L("api <list|new|edit|rm|key|send> …");
 				}
 			}
 		}
 	};
 }
-function xe(e, t) {
+function be(e, t) {
 	let n = t.effects();
 	if (!n.length) return e.info("No effects yet. Make one with: fx new <name> [--glsl|--js|--gmic]");
 	for (let r of n) {
@@ -737,7 +731,7 @@ function xe(e, t) {
 		e.print(`${r.slug}  ${i.label}  ${a}${o}`);
 	}
 }
-async function Se(e, t, n, r) {
+async function xe(e, t, n, r) {
 	let i = ge(t), a = 0;
 	for (let o of i) {
 		ve(e.signal);
@@ -760,7 +754,7 @@ async function V(e, t, n) {
 	if (n.has(r)) throw i();
 	if (!await e.network.hasAccess(t) && !await e.network.requestAccess(t)) throw n.add(r), i();
 }
-async function Ce(e, t, n, r) {
+async function Se(e, t, n, r) {
 	let i = n.auth ? await t.keys.get(n.slug) : null, a = y(n, {
 		bytes: /* @__PURE__ */ new Uint8Array(),
 		type: n.format
@@ -771,10 +765,10 @@ async function Ce(e, t, n, r) {
 	if (!a.ok) throw Error(a.error);
 	ge(t);
 	let o = /* @__PURE__ */ new Set();
-	await V(t, a.url, o), await Se(e, t, n.slug, async (s, c) => {
+	await V(t, a.url, o), await xe(e, t, n.slug, async (s, c) => {
 		let l = t.displayName(s);
 		c.update(`${l}: rendering…`);
-		let u = y(n, await ye(t.renderForSend(s, n), e.signal), {
+		let u = y(n, await t.renderForSend(s, n, e.signal), {
 			...r,
 			filename: l
 		}, i);
@@ -825,7 +819,7 @@ var H = class {
 function U(e) {
 	return typeof e == "function" ? e() : e;
 }
-var we = class {
+var Ce = class {
 	commands;
 	options;
 	snapshot;
@@ -968,7 +962,7 @@ var we = class {
 		let n = this.snapshot.history;
 		return this.cursor === n.length && (this.draft = t), this.cursor = Math.max(0, Math.min(n.length, this.cursor + e)), this.cursor === n.length ? this.draft : n[this.cursor];
 	}
-}, Te = {
+}, we = {
 	fx: {
 		list: "your effects",
 		new: "write a new effect",
@@ -985,7 +979,7 @@ var we = class {
 		key: "enter an endpoint's key",
 		send: "send the photos"
 	}
-}, Ee = [{
+}, Te = [{
 	label: "help",
 	insert: "help ",
 	detail: "list the commands, or help <command>"
@@ -993,74 +987,74 @@ var we = class {
 	label: "clear",
 	insert: "clear ",
 	detail: "clear the console (Ctrl+L)"
-}], De = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
-function Oe(e, t, n) {
+}], Ee = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
+function De(e, t, n) {
 	let r = t;
 	for (; r > 0 && !/\s/.test(e[r - 1]);) r--;
 	let i = t;
 	for (; i < e.length && !/\s/.test(e[i]);) i++;
-	let a = e.slice(r, t), o = e.slice(0, r).trim(), s = o ? o.split(/\s+/) : [], c = e.slice(i).trim(), l = Ae(a, je(s, [...s, ...c ? c.split(/\s+/) : []], a, n)), u = l.length === 1 && l[0].insert.trim() === a ? [] : l;
+	let a = e.slice(r, t), o = e.slice(0, r).trim(), s = o ? o.split(/\s+/) : [], c = e.slice(i).trim(), l = ke(a, Ae(s, [...s, ...c ? c.split(/\s+/) : []], a, n)), u = l.length === 1 && l[0].insert.trim() === a ? [] : l;
 	return {
 		from: r,
 		to: i,
 		items: u
 	};
 }
-function ke(e, t, n) {
+function Oe(e, t, n) {
 	let r = e.slice(t.to), i = /^\s/.test(r) ? n.insert.trimEnd() : n.insert, a = t.from + i.length + (/^\s/.test(r) && i !== n.insert ? 1 : 0);
 	return {
 		text: e.slice(0, t.from) + i + r,
 		cursor: a
 	};
 }
-function Ae(e, t) {
+function ke(e, t) {
 	let n = e.toLowerCase();
 	if (!n) return t;
 	let r = t.filter((e) => e.label.toLowerCase().startsWith(n)), i = t.filter((e) => !e.label.toLowerCase().startsWith(n) && e.label.toLowerCase().includes(n));
 	return [...r, ...i];
 }
-function je(e, t, n, r) {
+function Ae(e, t, n, r) {
 	let [i, a] = e, o = e.length;
 	if (o === 0) return n ? [...Object.entries(U(r.commands)).map(([e, t]) => ({
 		label: e,
 		insert: `${e} `,
 		detail: t.summary
-	})), ...Ee] : [];
+	})), ...Te] : [];
 	if (i === "help") return o === 1 ? Object.entries(U(r.commands)).map(([e, t]) => ({
 		label: e,
 		insert: `${e} `,
 		detail: t.summary
 	})) : [];
-	if (i === "fx") return Me(o, a, t, r);
+	if (i === "fx") return je(o, a, t, r);
 	if (i === "run") {
-		if (o === 1) return W(r.effects().filter((e) => !j[e.kind].live && Pe(e.kind, r)));
+		if (o === 1) return W(r.effects().filter((e) => !j[e.kind].live && Ne(e.kind, r)));
 		let i = r.effects().find((t) => t.slug === e[1]), a = i && i.kind !== "gmic" ? c(i.source, i.kind) : null;
-		return a?.ok ? ze(a.params, t, n) : [];
+		return a?.ok ? Re(a.params, t, n) : [];
 	}
-	if (i === "api") return Ne(o, a, e, t, r);
-	if (i === "get") return o === 1 ? Ie(r.developKeys()) : [];
-	if (i === "set") return o % 2 == 1 ? Ie(r.developKeys()) : r.developKeys().find((t) => t.key === e[o - 1])?.kind === "boolean" ? [Le("true"), Le("false")] : [];
+	if (i === "api") return Me(o, a, e, t, r);
+	if (i === "get") return o === 1 ? Fe(r.developKeys()) : [];
+	if (i === "set") return o % 2 == 1 ? Fe(r.developKeys()) : r.developKeys().find((t) => t.key === e[o - 1])?.kind === "boolean" ? [Ie("true"), Ie("false")] : [];
 	let s = U(r.commands)[i];
 	return o === 1 && s?.subcommands ? s.subcommands.map((e) => ({
 		label: e,
 		insert: `${e} `
 	})) : [];
 }
-function Me(e, t, n, r) {
-	if (e === 1) return Fe("fx", r);
+function je(e, t, n, r) {
+	if (e === 1) return Pe("fx", r);
 	let i = r.effects();
 	return e === 2 && (t === "edit" || t === "rm") ? W(i) : e === 2 && (t === "apply" || t === "off") ? W(i.filter((e) => e.kind === "glsl")) : e >= 3 && t === "new" ? [
 		"glsl",
 		"js",
 		"gmic"
-	].filter((e) => Pe(e, r) && !n.includes(`--${e}`)).map((e) => ({
+	].filter((e) => Ne(e, r) && !n.includes(`--${e}`)).map((e) => ({
 		label: `--${e}`,
 		insert: `--${e} `,
 		detail: j[e].label
 	})) : [];
 }
-function Ne(e, t, n, r, i) {
-	if (e === 1) return Fe("api", i);
+function Me(e, t, n, r, i) {
+	if (e === 1) return Pe("api", i);
 	let a = i.endpoints();
 	if (e === 2 && t && [
 		"edit",
@@ -1080,8 +1074,8 @@ function Ne(e, t, n, r, i) {
 			e.url,
 			...Object.values(e.fields),
 			...Object.values(e.headers)
-		]) for (let e of n.matchAll(De)) e[1] !== "filename" && !t.includes(e[1]) && t.push(e[1]);
-		return t.filter((e) => !Re(r, e)).map((e) => ({
+		]) for (let e of n.matchAll(Ee)) e[1] !== "filename" && !t.includes(e[1]) && t.push(e[1]);
+		return t.filter((e) => !Le(r, e)).map((e) => ({
 			label: `${e}=`,
 			insert: `${e}=`,
 			detail: "placeholder"
@@ -1089,14 +1083,14 @@ function Ne(e, t, n, r, i) {
 	}
 	return [];
 }
-function Pe(e, t) {
+function Ne(e, t) {
 	return e === "gmic" ? Object.hasOwn(U(t.commands), "gmic") : !j[e].unavailable;
 }
-function Fe(e, t) {
+function Pe(e, t) {
 	return (U(t.commands)[e]?.subcommands ?? []).map((t) => ({
 		label: t,
 		insert: `${t} `,
-		detail: Te[e]?.[t]
+		detail: we[e]?.[t]
 	}));
 }
 function W(e) {
@@ -1106,23 +1100,23 @@ function W(e) {
 		detail: j[e.kind].label
 	}));
 }
-function Ie(e) {
+function Fe(e) {
 	return e.map((e) => ({
 		label: e.key,
 		insert: `${e.key} `,
 		detail: e.label === e.key ? void 0 : e.label
 	}));
 }
-function Le(e) {
+function Ie(e) {
 	return {
 		label: e,
 		insert: `${e} `
 	};
 }
-function Re(e, t) {
+function Le(e, t) {
 	return e.some((e) => e.startsWith(`${t}=`));
 }
-function ze(e, t, n) {
+function Re(e, t, n) {
 	let r = n.indexOf("=");
 	if (r > 0) {
 		let t = e.find((e) => e.key === n.slice(0, r));
@@ -1131,18 +1125,18 @@ function ze(e, t, n) {
 			insert: `${t.key}=${e} `
 		})) : [];
 	}
-	return e.filter((e) => !Re(t, e.key)).map((e) => ({
+	return e.filter((e) => !Le(t, e.key)).map((e) => ({
 		label: `${e.key}=`,
 		insert: `${e.key}=`,
-		detail: Be(e)
+		detail: ze(e)
 	}));
 }
-function Be(e) {
+function ze(e) {
 	if (e.type === "bool") return `bool, default ${e.default}`;
 	let t = e.min !== void 0 && e.max !== void 0 ? ` ${e.min} to ${e.max}` : "";
 	return `${e.type}${t}, default ${e.default}`;
 }
-var Ve = class {
+var Be = class {
 	host;
 	registered = /* @__PURE__ */ new Map();
 	constructor(e) {
@@ -1159,15 +1153,15 @@ var Ve = class {
 			let e = c(r.source, "glsl"), i = e.ok ? le(r.source) : e.errors;
 			!e.ok || i.length ? t.push(`${r.name}: ${i.map((e) => `line ${e.line}: ${e.message}`).join("; ")}`) : n.set(r.slug, ce(r, e));
 		}
-		for (let [e, t] of this.registered) n.has(e) ? t === He(n.get(e)) && n.delete(e) : (this.host.unregister(I(e)), this.registered.delete(e));
-		for (let [e, t] of n) this.host.register(t), this.registered.set(e, He(t));
+		for (let [e, t] of this.registered) n.has(e) ? t === Ve(n.get(e)) && n.delete(e) : (this.host.unregister(I(e)), this.registered.delete(e));
+		for (let [e, t] of n) this.host.register(t), this.registered.set(e, Ve(t));
 		return t;
 	}
 	has(e) {
 		return this.registered.has(e);
 	}
 };
-function He(e) {
+function Ve(e) {
 	return JSON.stringify([
 		e.name,
 		e.phase,
@@ -1178,16 +1172,16 @@ function He(e) {
 //#endregion
 //#region src/rt.ts
 var G, K;
-function Ue(e) {
+function He(e) {
 	K = e, G = e.react;
 }
 //#endregion
 //#region src/EffectsPanel.tsx
-var We = "Script Effects", Ge = (e, t) => 10 ** Math.floor(Math.log10((t - e) / 100)), Ke = (e, t, n = 0) => Number((Math.round((e - n) / t) * t + n).toFixed(Math.min(100, Math.max(0, -Math.floor(Math.log10(t))))));
-function qe(e, t) {
+var Ue = "Script Effects", We = (e, t) => 10 ** Math.floor(Math.log10((t - e) / 100)), q = (e, t, n = 0) => Number((Math.round((e - n) / t) * t + n).toFixed(Math.min(100, Math.max(0, -Math.floor(Math.log10(t))))));
+function Ge(e, t) {
 	return function() {
 		let n = G.useSyncExternalStore(e.subscribe, e.get), r = K.develop.useParamScope(), i = n.filter((e) => e.kind === "glsl" && t(e.slug)), { Panel: a } = K.components, { Stack: o, Text: s } = K.ui;
-		return /* @__PURE__ */ G.createElement(a, { title: We }, i.length ? /* @__PURE__ */ G.createElement(o, { gap: 4 }, i.map((e) => /* @__PURE__ */ G.createElement(Je, {
+		return /* @__PURE__ */ G.createElement(a, { title: Ue }, i.length ? /* @__PURE__ */ G.createElement(o, { gap: 4 }, i.map((e) => /* @__PURE__ */ G.createElement(Ke, {
 			key: e.slug,
 			effect: e,
 			scope: r
@@ -1197,11 +1191,11 @@ function qe(e, t) {
 		}, "No live effects"));
 	};
 }
-function Je({ effect: e, scope: t }) {
+function Ke({ effect: e, scope: t }) {
 	let { Slider: n } = K.components, { Section: r, NumberInput: i, Toggle: a, Row: o, Stack: s, Text: l } = K.ui, u = c(e.source, "glsl"), d = I(e.slug), f = (e) => `${d}.${e}`, p = () => t.commit(`Terminal: ${e.name}`), m = u.ok ? u.params : [];
 	return /* @__PURE__ */ G.createElement(r, { title: e.name }, /* @__PURE__ */ G.createElement(s, { gap: 2 }, /* @__PURE__ */ G.createElement(n, {
 		label: "Amount",
-		value: Ke(Number(t.getParam(f("fx_amount")) ?? 0), .01),
+		value: q(Number(t.getParam(f("fx_amount")) ?? 0), .01),
 		min: 0,
 		max: 1,
 		step: .01,
@@ -1230,11 +1224,11 @@ function Je({ effect: e, scope: t }) {
 				t.setParams({ [f(e.key)]: e.type === "int" ? Math.round(n) : n }), p();
 			}
 		}));
-		let s = e.type === "int" ? 1 : Ge(e.min, e.max);
+		let s = e.type === "int" ? 1 : We(e.min, e.max);
 		return /* @__PURE__ */ G.createElement(n, {
 			key: e.key,
 			label: e.label,
-			value: Ke(Number(r), s, e.min),
+			value: q(Number(r), s, e.min),
 			min: e.min,
 			max: e.max,
 			step: s,
@@ -1246,7 +1240,7 @@ function Je({ effect: e, scope: t }) {
 }
 //#endregion
 //#region src/extension-commands.ts
-async function Ye(e, t, n, r, i) {
+async function qe(e, t, n, r, i) {
 	await e.run(t, {
 		words: n,
 		photos: r,
@@ -1257,25 +1251,25 @@ async function Ye(e, t, n, r, i) {
 		progress: i.progress
 	});
 }
-function Xe(e, t, n) {
+function Je(e, t, n) {
 	let r = {};
 	for (let i of e.list()) n.includes(i.name) || Object.hasOwn(r, i.name) || (r[i.name] = {
 		summary: i.summary,
 		usage: i.usage.join("\n"),
 		subcommands: i.subcommands.map((e) => e.name),
-		run: (n, r) => Ye(e, i.name, r, t(), n)
+		run: (n, r) => qe(e, i.name, r, t(), n)
 	});
 	return r;
 }
 //#endregion
 //#region src/library.ts
-var Ze = "effects", Qe = "endpoints", q = (e) => typeof e == "object" && !!e && !Array.isArray(e), J = (e) => typeof e == "string", $e = (e) => q(e) ? Object.fromEntries(Object.entries(e).filter((e) => J(e[1]))) : {};
-function Y(e) {
-	let t = e.get(Ze, []);
+var Ye = "effects", Xe = "endpoints", J = (e) => typeof e == "object" && !!e && !Array.isArray(e), Y = (e) => typeof e == "string", Ze = (e) => J(e) ? Object.fromEntries(Object.entries(e).filter((e) => Y(e[1]))) : {};
+function X(e) {
+	let t = e.get(Ye, []);
 	if (!Array.isArray(t)) return [];
 	let n = /* @__PURE__ */ new Set(), r = [];
 	for (let e of t) {
-		if (!q(e) || !J(e.name) || !J(e.source) || !ae(e.kind)) continue;
+		if (!J(e) || !Y(e.name) || !Y(e.source) || !ae(e.kind)) continue;
 		let t = s(e.name);
 		t && !n.has(t) && (n.add(t), r.push({
 			name: e.name,
@@ -1286,72 +1280,72 @@ function Y(e) {
 	}
 	return r;
 }
-function et(e, t) {
-	e.set(Ze, t.map(({ name: e, kind: t, source: n }) => ({
+function Qe(e, t) {
+	e.set(Ye, t.map(({ name: e, kind: t, source: n }) => ({
 		name: e,
 		kind: t,
 		source: n
 	})));
 }
-var tt = [
+var $e = [
 	"multipart",
 	"body",
 	"json-base64",
 	"json-data-url"
-], nt = ["image", "json"], rt = ["image/jpeg", "image/png"];
-function it(e) {
-	if (!q(e) || !J(e.name) || !J(e.url)) return null;
+], et = ["image", "json"], tt = ["image/jpeg", "image/png"];
+function nt(e) {
+	if (!J(e) || !Y(e.name) || !Y(e.url)) return null;
 	let t = f(e.name, e.url);
 	if (!t.slug) return null;
-	let n = e.auth === null ? null : q(e.auth) && J(e.auth.header) ? {
+	let n = e.auth === null ? null : J(e.auth) && Y(e.auth.header) ? {
 		header: e.auth.header,
-		prefix: J(e.auth.prefix) ? e.auth.prefix : ""
+		prefix: Y(e.auth.prefix) ? e.auth.prefix : ""
 	} : t.auth;
 	return {
 		...t,
 		method: e.method === "PUT" ? "PUT" : "POST",
-		send: tt.includes(e.send) ? e.send : t.send,
-		field: J(e.field) ? e.field : t.field,
-		format: rt.includes(e.format) ? e.format : t.format,
+		send: $e.includes(e.send) ? e.send : t.send,
+		field: Y(e.field) ? e.field : t.field,
+		format: tt.includes(e.format) ? e.format : t.format,
 		longEdge: e.longEdge === null ? null : typeof e.longEdge == "number" && e.longEdge >= 16 ? Math.round(e.longEdge) : t.longEdge,
 		quality: typeof e.quality == "number" ? Math.min(1, Math.max(.1, e.quality)) : t.quality,
-		fields: $e(e.fields),
-		headers: $e(e.headers),
+		fields: Ze(e.fields),
+		headers: Ze(e.headers),
 		auth: n,
-		reply: nt.includes(e.reply) ? e.reply : t.reply,
-		path: J(e.path) ? e.path : ""
+		reply: et.includes(e.reply) ? e.reply : t.reply,
+		path: Y(e.path) ? e.path : ""
 	};
 }
-function at(e) {
-	let t = e.get(Qe, []);
+function rt(e) {
+	let t = e.get(Xe, []);
 	if (!Array.isArray(t)) return [];
 	let n = /* @__PURE__ */ new Set();
-	return t.map(it).filter((e) => !!e && !n.has(e.slug) && !!n.add(e.slug));
+	return t.map(nt).filter((e) => !!e && !n.has(e.slug) && !!n.add(e.slug));
 }
-function ot(e, t) {
-	e.set(Qe, t.map(({ slug: e, ...t }) => t));
+function it(e, t) {
+	e.set(Xe, t.map(({ slug: e, ...t }) => t));
 }
 //#endregion
 //#region src/effects/js-runner.ts
-var st = "\"use strict\";\n(() => {\n  const names = [\"fetch\", \"XMLHttpRequest\", \"WebSocket\", \"EventSource\", \"importScripts\", \"Worker\", \"SharedWorker\"];\n  for (const scope of [globalThis, self]) {\n    for (let o = scope; o; o = Object.getPrototypeOf(o)) {\n      for (const n of names) if (Object.prototype.hasOwnProperty.call(o, n)) try { delete o[n]; } catch {}\n    }\n    for (const n of names) try { Object.defineProperty(scope, n, { value: undefined, writable: false, configurable: false }); } catch {}\n  }\n})();\n(() => {\n  // Helpers are properties of the global object, not declarations, so the\n  // script may declare its own of the same name; one it declared as a\n  // function is in place before this runs, and is left alone.\n  const post = self.postMessage.bind(self);\n  const MAX_LOG = 500;\n  let logged = 0;\n  let lastProgress = -1;\n  let lastProgressAt = 0;\n  const helpers = {\n    clamp: (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x)),\n    lerp: (a, b, t) => a + (b - a) * t,\n    luma: (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b,\n    toLinear: (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)),\n    toSrgb: (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055),\n    createImage: (width, height) => {\n      const data = new Float32Array(width * height * 4);\n      for (let i = 3; i < data.length; i += 4) data[i] = 1;\n      return { width, height, data };\n    },\n    progress: (fraction) => {\n      const value = Number(fraction);\n      const now = Date.now();\n      if (value >= 1 || Math.abs(value - lastProgress) >= 0.01 || now - lastProgressAt >= 250) {\n        lastProgress = value;\n        lastProgressAt = now;\n        post({ type: \"progress\", value });\n      }\n    },\n    log: (...values) => {\n      if (++logged <= MAX_LOG) post({ type: \"log\", text: values.map((v) => (typeof v === \"string\" ? v : JSON.stringify(v))).join(\" \") });\n    },\n  };\n  for (const [name, fn] of Object.entries(helpers)) if (!(name in globalThis)) globalThis[name] = fn;\n  self.onmessage = async (event) => {\n    const fail = (e) => post({ type: \"error\", message: e && e.name ? e.name + \": \" + e.message : String(e), stack: e && e.stack ? String(e.stack) : \"\" });\n    let fn;\n    try { fn = effect; } catch { fn = undefined; }\n    if (typeof fn !== \"function\") return post({ type: \"error\", message: \"The script has no function effect(image, params)\", stack: \"\" });\n    let out;\n    try { out = await fn(event.data.image, event.data.params); } catch (e) { return fail(e); }\n    if (logged > MAX_LOG) post({ type: \"log\", text: \"… \" + (logged - MAX_LOG) + \" more log lines not shown\" });\n    if (!out || typeof out !== \"object\" || !Number.isInteger(out.width) || !Number.isInteger(out.height) || out.width < 1 || out.height < 1)\n      return post({ type: \"error\", message: \"effect() must return an image: { width, height, data }\", stack: \"\" });\n    if (!out.data || out.data.length !== out.width * out.height * 4)\n      return post({ type: \"error\", message: \"The image's data must hold width × height × 4 values\", stack: \"\" });\n    const data = out.data instanceof Float32Array ? out.data : Float32Array.from(out.data);\n    post({ type: \"done\", image: { width: out.width, height: out.height, data } }, [data.buffer]);\n  };\n})();\n", ct = st.split("\n").length - 1;
-function lt(e) {
-	return st + e;
+var at = "\"use strict\";\n(() => {\n  const names = [\"fetch\", \"XMLHttpRequest\", \"WebSocket\", \"EventSource\", \"importScripts\", \"Worker\", \"SharedWorker\"];\n  for (const scope of [globalThis, self]) {\n    for (let o = scope; o; o = Object.getPrototypeOf(o)) {\n      for (const n of names) if (Object.prototype.hasOwnProperty.call(o, n)) try { delete o[n]; } catch {}\n    }\n    for (const n of names) try { Object.defineProperty(scope, n, { value: undefined, writable: false, configurable: false }); } catch {}\n  }\n})();\n(() => {\n  // Helpers are properties of the global object, not declarations, so the\n  // script may declare its own of the same name; one it declared as a\n  // function is in place before this runs, and is left alone.\n  const post = self.postMessage.bind(self);\n  const MAX_LOG = 500;\n  let logged = 0;\n  let lastProgress = -1;\n  let lastProgressAt = 0;\n  const helpers = {\n    clamp: (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x)),\n    lerp: (a, b, t) => a + (b - a) * t,\n    luma: (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b,\n    toLinear: (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)),\n    toSrgb: (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055),\n    createImage: (width, height) => {\n      const data = new Float32Array(width * height * 4);\n      for (let i = 3; i < data.length; i += 4) data[i] = 1;\n      return { width, height, data };\n    },\n    progress: (fraction) => {\n      const value = Number(fraction);\n      const now = Date.now();\n      if (value >= 1 || Math.abs(value - lastProgress) >= 0.01 || now - lastProgressAt >= 250) {\n        lastProgress = value;\n        lastProgressAt = now;\n        post({ type: \"progress\", value });\n      }\n    },\n    log: (...values) => {\n      if (++logged <= MAX_LOG) post({ type: \"log\", text: values.map((v) => (typeof v === \"string\" ? v : JSON.stringify(v))).join(\" \") });\n    },\n  };\n  for (const [name, fn] of Object.entries(helpers)) if (!(name in globalThis)) globalThis[name] = fn;\n  self.onmessage = async (event) => {\n    const fail = (e) => post({ type: \"error\", message: e && e.name ? e.name + \": \" + e.message : String(e), stack: e && e.stack ? String(e.stack) : \"\" });\n    let fn;\n    try { fn = effect; } catch { fn = undefined; }\n    if (typeof fn !== \"function\") return post({ type: \"error\", message: \"The script has no function effect(image, params)\", stack: \"\" });\n    let out;\n    try { out = await fn(event.data.image, event.data.params); } catch (e) { return fail(e); }\n    if (logged > MAX_LOG) post({ type: \"log\", text: \"… \" + (logged - MAX_LOG) + \" more log lines not shown\" });\n    if (!out || typeof out !== \"object\" || !Number.isInteger(out.width) || !Number.isInteger(out.height) || out.width < 1 || out.height < 1)\n      return post({ type: \"error\", message: \"effect() must return an image: { width, height, data }\", stack: \"\" });\n    if (!out.data || out.data.length !== out.width * out.height * 4)\n      return post({ type: \"error\", message: \"The image's data must hold width × height × 4 values\", stack: \"\" });\n    const data = out.data instanceof Float32Array ? out.data : Float32Array.from(out.data);\n    post({ type: \"done\", image: { width: out.width, height: out.height, data } }, [data.buffer]);\n  };\n})();\n", ot = at.split("\n").length - 1;
+function st(e) {
+	return at + e;
 }
-function ut(e) {
+function ct(e) {
 	let t = URL.createObjectURL(new Blob([e], { type: "text/javascript" })), n = new Worker(t);
 	return URL.revokeObjectURL(t), n;
 }
-function dt(e, t) {
+function lt(e, t) {
 	return new Promise((n, r) => {
-		if (t.signal?.aborted) return r(ft());
-		let i = (t.createWorker ?? ut)(lt(e)), a = (e) => {
+		if (t.signal?.aborted) return r(ut());
+		let i = (t.createWorker ?? ct)(st(e)), a = (e) => {
 			clearTimeout(s), t.signal?.removeEventListener("abort", o), i.onmessage = null, i.onerror = null, i.terminate(), e();
-		}, o = () => a(() => r(ft())), s = setTimeout(() => a(() => r(/* @__PURE__ */ Error(`The script took longer than ${t.timeoutMs / 1e3} s`))), t.timeoutMs);
+		}, o = () => a(() => r(ut())), s = setTimeout(() => a(() => r(/* @__PURE__ */ Error(`The script took longer than ${t.timeoutMs / 1e3} s`))), t.timeoutMs);
 		t.signal?.addEventListener("abort", o), i.onerror = (e) => {
-			e.preventDefault(), a(() => r(Error(mt(e.lineno, e.message))));
+			e.preventDefault(), a(() => r(Error(ft(e.lineno, e.message))));
 		}, i.onmessage = ({ data: e }) => {
 			let i = e;
-			i.type === "progress" ? t.onProgress?.(i.value) : i.type === "log" ? t.onLog?.(i.text) : i.type === "error" ? a(() => r(Error(mt(pt(i.stack), i.message)))) : i.type === "done" && a(() => n(i.image));
+			i.type === "progress" ? t.onProgress?.(i.value) : i.type === "log" ? t.onLog?.(i.text) : i.type === "error" ? a(() => r(Error(ft(dt(i.stack), i.message)))) : i.type === "done" && a(() => n(i.image));
 		};
 		let { image: c } = t;
 		i.postMessage({
@@ -1360,23 +1354,23 @@ function dt(e, t) {
 		}, [c.data.buffer]);
 	});
 }
-function ft() {
+function ut() {
 	return new DOMException("The script was stopped", "AbortError");
 }
-function pt(e) {
+function dt(e) {
 	for (let t of e.matchAll(/blob:\S*?:(\d+):\d+/g)) {
 		let e = Number(t[1]);
-		if (e > ct) return e;
+		if (e > ot) return e;
 	}
 	return 0;
 }
-function mt(e, t) {
-	let n = e - ct;
+function ft(e, t) {
+	let n = e - ot;
 	return n > 0 ? `line ${n}: ${t}` : t;
 }
 //#endregion
 //#region src/pixels.ts
-function ht(e, t, n) {
+function pt(e, t, n) {
 	let r = new Float32Array(e.length);
 	for (let t = 0; t < e.length; t++) r[t] = e[t] / 255;
 	return {
@@ -1385,7 +1379,7 @@ function ht(e, t, n) {
 		data: r
 	};
 }
-function gt(e) {
+function mt(e) {
 	let t = new Uint8ClampedArray(e.data.length);
 	for (let n = 0; n < t.length; n++) {
 		let r = e.data[n];
@@ -1393,7 +1387,7 @@ function gt(e) {
 	}
 	return t;
 }
-async function _t(e) {
+async function ht(e) {
 	let t = await createImageBitmap(e, {
 		colorSpaceConversion: "none",
 		premultiplyAlpha: "none"
@@ -1410,18 +1404,18 @@ async function _t(e) {
 		t.close();
 	}
 }
-async function vt(e) {
+async function gt(e) {
 	let t = new OffscreenCanvas(e.width, e.height), n = t.getContext("2d", { colorSpace: "srgb" });
 	if (!n) throw Error("No 2D canvas to write the image with");
-	return n.putImageData(new ImageData(gt(e), e.width, e.height), 0, 0), t.convertToBlob({ type: "image/png" });
+	return n.putImageData(new ImageData(mt(e), e.width, e.height), 0, 0), t.convertToBlob({ type: "image/png" });
 }
-function yt(e, t, n, r) {
+function _t(e, t, n, r) {
 	return `${e.replace(/\.[^.]*$/, "") || e}-${t}${r > 1 ? `-${r}` : ""}.${n}`;
 }
-var bt = /already exists/i, xt = 99;
-async function St(e, t, n, r, i, a) {
-	for (let o = 1; o <= xt; o++) {
-		let s = yt(n, i, a, o), [c] = await e([{
+var vt = /already exists/i, yt = 99;
+async function bt(e, t, n, r, i, a) {
+	for (let o = 1; o <= yt; o++) {
+		let s = _t(n, i, a, o), [c] = await e([{
 			name: s,
 			data: r
 		}], { folder: t.folder });
@@ -1434,28 +1428,28 @@ async function St(e, t, n, r, i, a) {
 			name: s,
 			id: c.id
 		};
-		if (!bt.test(c.error)) return {
+		if (!vt.test(c.error)) return {
 			ok: !1,
 			error: c.error
 		};
 	}
 	return {
 		ok: !1,
-		error: `Every name up to ${yt(n, i, a, xt)} is in use`
+		error: `Every name up to ${_t(n, i, a, yt)} is in use`
 	};
 }
 //#endregion
 //#region src/settings.ts
-var Ct = "scriptSize", wt = "timeLimit", Tt = "history", X = 4096, Z = 16384;
-function Et(e) {
-	let t = e.get(Ct, X);
-	return typeof t == "number" && Number.isFinite(t) && t >= 0 ? Math.min(Z, Math.round(t)) : X;
+var xt = "scriptSize", St = "timeLimit", Ct = "history", Z = 4096, wt = 16384;
+function Tt(e) {
+	let t = e.get(xt, Z);
+	return typeof t == "number" && Number.isFinite(t) && t >= 0 ? Math.min(wt, Math.round(t)) : Z;
 }
-function Dt(e) {
-	let t = e.get(wt, 120);
+function Et(e) {
+	let t = e.get(St, 120);
 	return typeof t == "number" && Number.isFinite(t) ? Math.min(3600, Math.max(10, t)) : 120;
 }
-var Ot = {
+var Dt = {
 	title: "Terminal",
 	keywords: [
 		"console",
@@ -1463,16 +1457,16 @@ var Ot = {
 		"shortcut"
 	],
 	fields: [{
-		key: Ct,
+		key: xt,
 		label: "Script render size",
 		hint: "Long edge in pixels of the photo a JavaScript effect gets; 0 for the original size. A float image takes 16 bytes a pixel.",
 		type: "number",
-		default: X,
+		default: Z,
 		min: 0,
-		max: Z,
+		max: wt,
 		step: 256
 	}, {
-		key: wt,
+		key: St,
 		label: "Script time limit",
 		hint: "Seconds a JavaScript effect may take on one photo before it is stopped.",
 		type: "number",
@@ -1484,6 +1478,21 @@ var Ot = {
 };
 //#endregion
 //#region src/services.ts
+async function Ot(e, t, n, r) {
+	let [i] = await e.export.renderPhotos([t], {
+		colorSpace: "srgb",
+		includeMetadata: !1,
+		sharpenAmount: 0,
+		pngBitDepth: 8,
+		...n
+	}, void 0, {
+		processors: !1,
+		signal: r
+	});
+	if (r.aborted) throw new DOMException("Stopped", "AbortError");
+	if (!i?.blob) throw Error("Safelight couldn't render the photo");
+	return i.blob;
+}
 function kt(e, t, n, r) {
 	let i = /* @__PURE__ */ new Map(), a = (e) => `key.${e}`, o = () => e.stores.useCatalogStore.getState(), s = () => e.stores.useDevelopStore.getState(), c = () => {
 		let e = s().photoId;
@@ -1495,38 +1504,26 @@ function kt(e, t, n, r) {
 		if (a.length) return a;
 		let s = n.find((e) => e.id === i);
 		return s ? [s] : [];
-	};
-	async function u(t, n) {
-		let [r] = await e.export.renderPhotos([t], {
-			colorSpace: "srgb",
-			includeMetadata: !1,
-			sharpenAmount: 0,
-			pngBitDepth: 8,
-			...n
-		}, void 0, { processors: !1 });
-		if (!r?.blob) throw Error("Safelight couldn't render the photo");
-		return r.blob;
-	}
-	let d = () => Object.entries(s().params).filter(([, e]) => typeof e == "number" || typeof e == "boolean"), f = (e) => Object.entries(s().params).find(([t]) => t === e);
+	}, u = () => Object.entries(s().params).filter(([, e]) => typeof e == "number" || typeof e == "boolean"), d = (e) => Object.entries(s().params).find(([t]) => t === e);
 	return {
-		effects: () => Y(e.settings),
+		effects: () => X(e.settings),
 		saveEffects: (t) => {
-			et(e.settings, t), r();
+			Qe(e.settings, t), r();
 		},
-		endpoints: () => at(e.settings),
-		saveEndpoints: (t) => ot(e.settings, t),
+		endpoints: () => rt(e.settings),
+		saveEndpoints: (t) => it(e.settings, t),
 		isLive: (e) => t.has(e),
 		edit: n,
 		commands: {
 			has: (t) => e.commands.list().some((e) => e.name === t),
-			run: (t, n, r) => Ye(e.commands, t, n, l(), r)
+			run: (t, n, r) => qe(e.commands, t, n, l(), r)
 		},
 		targets: l,
 		openPhoto: c,
 		displayName: (t) => e.catalog.photoDisplayName(t),
 		develop: {
 			keys: () => [
-				...d().map(([e, t]) => ({
+				...u().map(([e, t]) => ({
 					key: e,
 					label: e,
 					kind: typeof t == "boolean" ? "boolean" : "number"
@@ -1543,11 +1540,11 @@ function kt(e, t, n, r) {
 				}))
 			],
 			get: (t) => {
-				let n = s(), r = f(t);
+				let n = s(), r = d(t);
 				return r ? r[1] : e.develop.adjustments.list().some((e) => e.key === t) ? e.develop.adjustments.get(t) : n.paramBag[t] ?? e.params.get(t)?.default;
 			},
 			set: (t, n) => {
-				let r = s(), i = f(t);
+				let r = s(), i = d(t);
 				return i ? typeof i[1] == typeof n && (r.setParam(t, n), !0) : typeof n == "number" && e.develop.adjustments.list().some((e) => e.key === t) ? (e.develop.adjustments.set(t, n), !0) : (r.setDynParam(t, n), !0);
 			},
 			commit: (e) => s().commitEdit(e)
@@ -1558,28 +1555,28 @@ function kt(e, t, n, r) {
 				width: 280
 			});
 		},
-		renderForScript: async (t) => {
-			let n = await _t(await u(t, {
+		renderForScript: async (t, n) => {
+			let r = await ht(await Ot(e, t, {
 				format: "image/png",
-				longEdge: Et(e.settings) || null
-			}));
-			return ht(n.data, n.width, n.height);
+				longEdge: Tt(e.settings) || null
+			}, n));
+			return pt(r.data, r.width, r.height);
 		},
-		runScript: (e, t) => dt(e, t),
-		timeLimitMs: () => Dt(e.settings) * 1e3,
-		encodePng: vt,
-		renderForSend: async (e, t) => {
-			let n = await u(e, {
-				format: t.format,
-				longEdge: t.longEdge,
-				quality: t.quality
-			});
+		runScript: (e, t) => lt(e, t),
+		timeLimitMs: () => Et(e.settings) * 1e3,
+		encodePng: gt,
+		renderForSend: async (t, n, r) => {
+			let i = await Ot(e, t, {
+				format: n.format,
+				longEdge: n.longEdge,
+				quality: n.quality
+			}, r);
 			return {
-				bytes: new Uint8Array(await n.arrayBuffer()),
-				type: t.format
+				bytes: new Uint8Array(await i.arrayBuffer()),
+				type: n.format
 			};
 		},
-		importBeside: (t, n, r, i) => St(e.library.importFiles, t, e.catalog.photoDisplayName(t), n, r, i),
+		importBeside: (t, n, r, i) => bt(e.library.importFiles, t, e.catalog.photoDisplayName(t), n, r, i),
 		network: {
 			hasAccess: (t) => e.network.hasAccess(t),
 			requestAccess: (t) => e.network.requestAccess(t),
@@ -2290,7 +2287,7 @@ function on({ deps: e }) {
 		a(e), s(t), d(0), l(n);
 	}, x = (e) => {
 		if (!_ || !v[e]) return;
-		let t = ke(i, _, v[e]);
+		let t = Oe(i, _, v[e]);
 		h.current = t.cursor, b(t.text, t.cursor, !0);
 	}, S = {
 		input: g.textSecondary,
@@ -2310,7 +2307,7 @@ function on({ deps: e }) {
 			else {
 				let t = r.currentTarget.selectionStart ?? i.length, n = e.suggest(i, t);
 				if (n.items.length === 1) {
-					let e = ke(i, n, n.items[0]);
+					let e = Oe(i, n, n.items[0]);
 					h.current = e.cursor, b(e.text, e.cursor, !0);
 				} else s(t), d(0), l(!0);
 			}
@@ -2414,24 +2411,24 @@ var sn = {
 	height: 240
 }, $ = null;
 function cn(e, t = un()) {
-	Ue(e);
-	let n = new H(null), r = new H(0), i = new H([]), a = new Ve({
+	He(e);
+	let n = new H(null), r = new H(0), i = new H([]), a = new Be({
 		register: (t) => e.registerProcessingStage(t),
 		unregister: (t) => e.unregisterProcessingStage(t)
 	}), o = [], s = (e) => void o.push(e), c = /* @__PURE__ */ new Set(), l = () => {
-		let t = Y(e.settings), n = a.sync(t);
+		let t = X(e.settings), n = a.sync(t);
 		for (let e of n) c.has(e) || s(e);
 		c = new Set(n), i.set(t);
-	}, u = kt(e, a, (e) => n.set(e), l), d = e.settings.get(Tt, []), f = be(u), p = [
+	}, u = kt(e, a, (e) => n.set(e), l), d = e.settings.get(Ct, []), f = ye(u), p = [
 		...Object.keys(f),
 		"help",
 		"clear"
 	], m = () => ({
-		...Xe(e.commands, u.targets, p),
+		...Je(e.commands, u.targets, p),
 		...f
-	}), h = new we(m, {
+	}), h = new Ce(m, {
 		history: Array.isArray(d) ? d.filter((e) => typeof e == "string") : [],
-		saveHistory: (t) => e.settings.set(Tt, t)
+		saveHistory: (t) => e.settings.set(Ct, t)
 	});
 	s = (e) => h.write("error", e), l();
 	for (let e of o) s(e);
@@ -2446,18 +2443,18 @@ function cn(e, t = un()) {
 			focus: r,
 			compile: t,
 			saveEffect: (t, n) => {
-				let r = Y(e.settings);
-				et(e.settings, n ? [...r, t] : r.map((e) => e.slug === t.slug ? t : e)), l();
+				let r = X(e.settings);
+				Qe(e.settings, n ? [...r, t] : r.map((e) => e.slug === t.slug ? t : e)), l();
 				let i = n ? t.kind === "glsl" ? ` Turn it on with: fx apply ${t.slug}` : ` Run it with: run ${t.slug}` : "";
 				h.write("info", `Saved ${t.name}.${i}`);
 			},
 			saveEndpoint: async (t, n) => {
 				let r = new URL(t.url).origin;
 				if (!r.includes("{{") && !await e.network.requestAccess(t.url)) throw Error(`Safelight isn't allowed to reach ${r}; the endpoint wasn't saved.`);
-				let i = at(e.settings);
-				ot(e.settings, n ? [...i, t] : i.map((e) => e.slug === t.slug ? t : e)), h.write("info", `Saved ${t.name}.${t.auth ? ` Set its key with: api key ${t.slug}` : ""}`);
+				let i = rt(e.settings);
+				it(e.settings, n ? [...i, t] : i.map((e) => e.slug === t.slug ? t : e)), h.write("info", `Saved ${t.name}.${t.auth ? ` Set its key with: api key ${t.slug}` : ""}`);
 			},
-			suggest: (e, t) => Oe(e, t, {
+			suggest: (e, t) => De(e, t, {
 				commands: m,
 				effects: u.effects,
 				endpoints: u.endpoints,
@@ -2468,8 +2465,8 @@ function cn(e, t = un()) {
 		fill: !0
 	}), e.registerPanel({
 		id: P,
-		title: We,
-		component: qe(i, (e) => a.has(e))
+		title: Ue,
+		component: Ge(i, (e) => a.has(e))
 	}), e.registerKeybinding({
 		id: oe,
 		label: "Toggle Terminal",
@@ -2478,7 +2475,7 @@ function cn(e, t = un()) {
 		handler: () => {
 			e.dock.togglePanel(N, sn), e.dock.isPanelOpen("terminal.panel") && r.set(r.get() + 1);
 		}
-	}), e.registerSettings(Ot), {
+	}), e.registerSettings(Dt), {
 		terminal: h,
 		editing: n,
 		effects: i,

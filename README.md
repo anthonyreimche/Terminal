@@ -2,7 +2,7 @@
 
 A console under the main view for scripted effects and for imaging services you set up yourself. Press **Ctrl+`** to open or close it, in any module. (Change the shortcut in Preferences ▸ Shortcuts.)
 
-Needs Safelight 3.2.9.
+Needs Safelight 3.2.10.
 
 ## Commands
 

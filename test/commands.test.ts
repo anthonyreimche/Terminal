@@ -332,41 +332,49 @@ describe("G'MIC effects", () => {
 
 
 describe("Ctrl+C while a photo is rendering", () => {
-  /** A render that never ends, and a promise that settles once it has begun. */
-  function stuckRender() {
+  /** A render that runs until its signal fires, as core's stops partway
+   *  through a photo from Safelight 3.2.10, and a promise that settles once it
+   *  has begun. */
+  function stoppableRender() {
     let begun!: () => void;
     const started = new Promise<void>((resolve) => (begun = resolve));
-    const render = () => {
+    const signals: AbortSignal[] = [];
+    const until = (signal: AbortSignal) => {
+      signals.push(signal);
       begun();
-      return new Promise<never>(() => {});
+      return new Promise<never>((_, reject) =>
+        signal.addEventListener("abort", () => reject(new DOMException("Stopped", "AbortError")), { once: true }),
+      );
     };
-    return { started, render };
+    return { started, until, signals };
   }
 
-  it("stops run at once instead of waiting for the render", async () => {
+  it("stops run at once by stopping the render", async () => {
     const r = rig({ effects: [js("Post")] });
-    const stuck = stuckRender();
-    r.services.renderForScript = stuck.render;
+    const render = stoppableRender();
+    r.services.renderForScript = (_photo, signal) => render.until(signal);
     const done = r.t.submit("run post");
-    await stuck.started;
+    await render.started;
     r.t.cancel();
     await done;
     expect(r.out()).toContain("info:a.NEF: stopped");
     expect(r.t.getSnapshot().busy).toBe(false);
+    expect(render.signals.map((s) => s.aborted)).toEqual([true]);
     expect(r.services.runScript).not.toHaveBeenCalled();
     expect(r.imports).toEqual([]);
   });
 
-  it("stops api send at once instead of waiting for the render", async () => {
+  it("stops api send at once by stopping the render", async () => {
     const r = rig({ endpoints: [{ ...defaultEndpoint("Up", "https://api.example.com/up"), auth: null }] });
-    const stuck = stuckRender();
-    r.services.renderForSend = stuck.render;
+    const render = stoppableRender();
+    r.services.renderForSend = (_photo, _endpoint, signal) => render.until(signal);
     const done = r.t.submit("api send up");
-    await stuck.started;
+    await render.started;
     r.t.cancel();
     await done;
     expect(r.out()).toContain("info:a.NEF: stopped");
     expect(r.t.getSnapshot().busy).toBe(false);
+    expect(render.signals.map((s) => s.aborted)).toEqual([true]);
     expect(r.fetches).toEqual([]);
   });
 });
