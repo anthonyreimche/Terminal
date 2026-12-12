@@ -21,7 +21,7 @@ export function checkEffect(record: EffectRecord, compile: Compile | null): Effe
   if (record.kind !== "glsl") return { errors: [], warnings: [] };
   const body = checkBody(record.source);
   if (body.length) return { errors: body, warnings: [] };
-  if (!compile) return { errors: [], warnings: [{ line: 0, message: "Not compiled ahead: no WebGL2 here. Develop reports any error." }] };
+  if (!compile) return { errors: [], warnings: [{ line: 0, message: api.i18n.t("Not compiled ahead: no WebGL2 here. Develop reports any error.") }] };
   return compileCheck(buildStage(record, header), compile);
 }
 
@@ -35,6 +35,7 @@ export function EffectEditor(props: {
   onClose(): void;
 }) {
   const { Button, TextArea, Row, Text } = api.ui;
+  const t = api.i18n.useT();
   const [source, setSource] = React.useState(props.record.source);
   const [check, setCheck] = React.useState<EffectCheck | null>(null);
   const [caret, setCaret] = React.useState(0);
@@ -116,20 +117,20 @@ export function EffectEditor(props: {
       <Row gap={6}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <Text>
-            {props.record.name} <Text tone="muted">· {engine.label}{engine.live ? " · live" : " · run"}</Text>
+            {props.record.name} <Text tone="muted">· {t(engine.live ? "{engine} · live" : "{engine} · run", { engine: engine.label })}</Text>
           </Text>
         </div>
         <Button size="sm" variant="primary" onClick={save}>
-          Save
+          {t("Save")}
         </Button>
         <Button size="sm" variant="ghost" onClick={props.onClose}>
-          {props.isNew ? "Discard" : "Close"}
+          {props.isNew ? t("Discard") : t("Close")}
         </Button>
       </Row>
       <div ref={box} style={{ position: "relative", flex: 1, minHeight: 80, display: "flex" }}>
         <TextArea
           mono
-          aria-label={`${props.record.name} source`}
+          aria-label={t("{name} source", { name: props.record.name })}
           role="combobox"
           aria-expanded={showing}
           aria-controls={showing ? "terminal-code-suggestions" : undefined}

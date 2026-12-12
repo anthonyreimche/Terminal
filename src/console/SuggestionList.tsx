@@ -19,6 +19,7 @@ export function SuggestionList(props: {
   onPick(index: number): void;
 }) {
   const t = api.ui.tokens;
+  const tr = api.i18n.useT();
   const list = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     list.current?.querySelector<HTMLElement>(`[data-index="${props.selected}"]`)?.scrollIntoView?.({ block: "nearest" });
@@ -31,7 +32,7 @@ export function SuggestionList(props: {
       ref={list}
       id={props.id}
       role="listbox"
-      aria-label="Suggestions"
+      aria-label={tr("Suggestions")}
       onMouseDown={(e) => e.preventDefault()}
       className="rounded-md border border-border bg-surface-2"
       style={{

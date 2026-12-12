@@ -51,17 +51,26 @@ export function defaultEndpoint(name: string, url: string): Endpoint {
 
 const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
-export function validateEndpoint(ep: Endpoint): string[] {
+/** A message keyed by its English text, in the language in use: the editor
+ *  passes api.i18n.t. */
+export type Translate = (key: string, values?: Readonly<Record<string, string | number>>) => string;
+
+export const english: Translate = (key, values) =>
+  key.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+
+export function validateEndpoint(ep: Endpoint, t: Translate = english): string[] {
   const errors: string[] = [];
-  if (!ep.slug) errors.push("Give the endpoint a name with letters or digits");
-  if (!/^https?:\/\/[^/\s]+/i.test(ep.url.trim())) errors.push("The address must start with http:// or https://");
-  if (!ep.field.trim() && ep.send !== "body") errors.push("Name the field the image goes in");
-  if (ep.reply === "json" && !ep.path.trim()) errors.push("Say where the image is in the JSON answer");
+  if (!ep.slug) errors.push(t("Give the endpoint a name with letters or digits"));
+  if (!/^https?:\/\/[^/\s]+/i.test(ep.url.trim())) errors.push(t("The address must start with http:// or https://"));
+  if (!ep.field.trim() && ep.send !== "body") errors.push(t("Name the field the image goes in"));
+  if (ep.reply === "json" && !ep.path.trim()) errors.push(t("Say where the image is in the JSON answer"));
   for (const name of [...Object.keys(ep.headers), ...(ep.auth ? [ep.auth.header] : [])]) {
-    if (!HEADER_NAME.test(name)) errors.push(`"${name}" isn't a header name`);
+    if (!HEADER_NAME.test(name)) errors.push(t('"{name}" isn\'t a header name', { name }));
   }
-  if (ep.longEdge !== null && !(Number.isInteger(ep.longEdge) && ep.longEdge >= 16)) errors.push("The size must be 16 px or more");
-  for (const path of [ep.field, ...Object.keys(ep.fields)]) if (unsafePath(path)) errors.push(`"${path}" can't name __proto__, constructor or prototype`);
+  if (ep.longEdge !== null && !(Number.isInteger(ep.longEdge) && ep.longEdge >= 16)) errors.push(t("The size must be 16 px or more"));
+  for (const path of [ep.field, ...Object.keys(ep.fields)]) {
+    if (unsafePath(path)) errors.push(t('"{path}" can\'t name __proto__, constructor or prototype', { path }));
+  }
   return errors;
 }
 

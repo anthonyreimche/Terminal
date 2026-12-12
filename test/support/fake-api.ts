@@ -33,11 +33,29 @@ export interface Rig {
   commits: string[];
   sliders: SliderProps[];
   access: string[];
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
 
 type Props = { children?: React.ReactNode } & Record<string, unknown>;
 
-export function fakeApi(initial: Record<string, unknown> = {}): Rig {
+/** Fills `{name}` placeholders as core does, `{{` and `}}` standing for one
+ *  brace; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{\{|\}\}|\{(\w+)\}/g, (token, name: string | undefined) => {
+    if (name === undefined) return token[0];
+    return values?.[name] === undefined ? token : String(values[name]);
+  });
+
+export function fakeApi(
+  initial: Record<string, unknown> = {},
+  { language = "en", messages = {} as Record<string, string> } = {},
+): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const settings = new Map<string, unknown>(Object.entries(initial));
   const listeners = new Set<(key: string, value: unknown) => void>();
   const bagListeners = new Set<() => void>();
@@ -59,6 +77,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     commits: [],
     sliders: [],
     access: [],
+    asked,
   };
 
   function useParamScope(): ParamScope {
@@ -161,6 +180,13 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     },
     network: {
       requestAccess: async (url: string) => (rig.access.push(url), true),
+    },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
     },
     ui,
     components: { Panel, Slider },

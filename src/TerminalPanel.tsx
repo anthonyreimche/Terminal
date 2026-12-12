@@ -75,6 +75,7 @@ function Console({ deps }: { deps: PanelDeps }) {
   const atEnd = React.useRef(true);
   const placeCursor = React.useRef<number | null>(null);
   const t = api.ui.tokens;
+  const tr = api.i18n.useT();
 
   const suggestions = React.useMemo(
     () => (open && !snap.prompt ? deps.suggest(text, cursor) : null),
@@ -208,7 +209,7 @@ function Console({ deps }: { deps: PanelDeps }) {
         }}
         style={{ flex: 1, overflow: "auto", padding: "4px 8px", userSelect: "text" }}
       >
-        {snap.lines.length === 0 && <div style={{ color: t.textMuted }}>Terminal. Type help for the commands; Tab takes a suggestion.</div>}
+        {snap.lines.length === 0 && <div style={{ color: t.textMuted }}>{tr("Terminal. Type help for the commands; Tab takes a suggestion.")}</div>}
         {snap.lines.map((line) => (
           <div key={line.id} style={{ color: colour[line.kind], whiteSpace: "pre-wrap", wordBreak: "break-word", minHeight: "1.4em" }}>
             {line.kind === "input" ? `› ${line.text}` : line.text}
@@ -220,7 +221,7 @@ function Console({ deps }: { deps: PanelDeps }) {
         <span style={{ color: snap.busy && !snap.prompt ? t.textMuted : t.accent }}>{snap.prompt ? snap.prompt.label : "›"}</span>
         <input
           ref={input}
-          aria-label={snap.prompt ? snap.prompt.label : "Command"}
+          aria-label={snap.prompt ? snap.prompt.label : tr("Command")}
           role="combobox"
           aria-expanded={showing}
           aria-controls={showing ? listId : undefined}
@@ -230,7 +231,7 @@ function Console({ deps }: { deps: PanelDeps }) {
           autoComplete="off"
           spellCheck={false}
           value={text}
-          placeholder={snap.busy && !snap.prompt ? "Running… Ctrl+C stops it" : ""}
+          placeholder={snap.busy && !snap.prompt ? tr("Running… Ctrl+C stops it") : ""}
           onChange={(e) => edit(e.target.value, e.target.selectionStart ?? e.target.value.length, e.target.value.trim() !== "")}
           onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? text.length)}
           onBlur={() => setOpen(false)}

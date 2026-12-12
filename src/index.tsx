@@ -86,7 +86,7 @@ export function activate(api: SafelightAPI, compiler: () => Compile | null = laz
   const saveEndpoint = async (record: Endpoint, isNew: boolean) => {
     const origin = new URL(record.url).origin;
     if (!origin.includes("{{") && !(await api.network.requestAccess(record.url))) {
-      throw new Error(`Safelight isn't allowed to reach ${origin}; the endpoint wasn't saved.`);
+      throw new Error(api.i18n.t("Safelight isn't allowed to reach {origin}; the endpoint wasn't saved.", { origin }));
     }
     const list = readEndpoints(api.settings);
     writeEndpoints(api.settings, isNew ? [...list, record] : list.map((e) => (e.slug === record.slug ? record : e)));

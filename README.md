@@ -2,7 +2,11 @@
 
 A console under the main view for scripted effects and for imaging services you set up yourself. Press **Ctrl+`** to open or close it, in any module. (Change the shortcut in Preferences ▸ Shortcuts.)
 
-Needs Safelight 3.2.10.
+Needs Safelight 3.2.11.
+
+## Languages
+
+From 1.2.0, on Safelight 3.2.11 or newer, the Terminal's panels, its effect and endpoint editors and Preferences ▸ Terminal follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Commands, their output and their help stay in English, because they are the command language, and so do Undo's step names, because they are saved with the edit.
 
 ## Commands
 

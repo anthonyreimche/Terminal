@@ -145,22 +145,22 @@ function f(e, t) {
 		path: ""
 	};
 }
-var p = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
-function m(e) {
-	let t = [];
-	e.slug || t.push("Give the endpoint a name with letters or digits"), /^https?:\/\/[^/\s]+/i.test(e.url.trim()) || t.push("The address must start with http:// or https://"), !e.field.trim() && e.send !== "body" && t.push("Name the field the image goes in"), e.reply === "json" && !e.path.trim() && t.push("Say where the image is in the JSON answer");
-	for (let n of [...Object.keys(e.headers), ...e.auth ? [e.auth.header] : []]) p.test(n) || t.push(`"${n}" isn't a header name`);
-	e.longEdge !== null && !(Number.isInteger(e.longEdge) && e.longEdge >= 16) && t.push("The size must be 16 px or more");
-	for (let n of [e.field, ...Object.keys(e.fields)]) g(n) && t.push(`"${n}" can't name __proto__, constructor or prototype`);
-	return t;
+var p = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/, m = (e, t) => e.replace(/\{(\w+)\}/g, (e, n) => t?.[n] === void 0 ? e : String(t[n]));
+function h(e, t = m) {
+	let n = [];
+	e.slug || n.push(t("Give the endpoint a name with letters or digits")), /^https?:\/\/[^/\s]+/i.test(e.url.trim()) || n.push(t("The address must start with http:// or https://")), !e.field.trim() && e.send !== "body" && n.push(t("Name the field the image goes in")), e.reply === "json" && !e.path.trim() && n.push(t("Say where the image is in the JSON answer"));
+	for (let r of [...Object.keys(e.headers), ...e.auth ? [e.auth.header] : []]) p.test(r) || n.push(t("\"{name}\" isn't a header name", { name: r }));
+	e.longEdge !== null && !(Number.isInteger(e.longEdge) && e.longEdge >= 16) && n.push(t("The size must be 16 px or more"));
+	for (let r of [e.field, ...Object.keys(e.fields)]) _(r) && n.push(t("\"{path}\" can't name __proto__, constructor or prototype", { path: r }));
+	return n;
 }
-var h = /* @__PURE__ */ new Set([
+var g = /* @__PURE__ */ new Set([
 	"__proto__",
 	"constructor",
 	"prototype"
-]), g = (e) => e.split(".").some((e) => h.has(e)), _ = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
-function v(e, t) {
-	let n = [], r = e.replace(_, (e, r) => Object.hasOwn(t, r) ? t[r] : (n.includes(r) || n.push(r), e));
+]), _ = (e) => e.split(".").some((e) => g.has(e)), v = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
+function y(e, t) {
+	let n = [], r = e.replace(v, (e, r) => Object.hasOwn(t, r) ? t[r] : (n.includes(r) || n.push(r), e));
 	return n.length ? {
 		ok: !1,
 		missing: n
@@ -169,9 +169,9 @@ function v(e, t) {
 		text: r
 	};
 }
-function y(e, t, n, r) {
+function b(e, t, n, r) {
 	let i = [], a = (e, t = !1) => {
-		let r = v(e, t ? b(n) : n);
+		let r = y(e, t ? x(n) : n);
 		if (r.ok) return r.text;
 		for (let e of r.missing) i.includes(e) || i.push(e);
 		return e;
@@ -185,22 +185,22 @@ function y(e, t, n, r) {
 		ok: !1,
 		error: `No key for ${e.name}. Set one with: api key ${e.slug}`
 	};
-	if (e.send !== "multipart" && e.send !== "body" && [e.field, ...s.map(([e]) => e)].some(g)) return {
+	if (e.send !== "multipart" && e.send !== "body" && [e.field, ...s.map(([e]) => e)].some(_)) return {
 		ok: !1,
 		error: "A JSON key can't name __proto__, constructor or prototype"
 	};
 	let l;
-	if (e.send === "body") S(c, "Content-Type") || (c["Content-Type"] = t.type), l = t.bytes;
+	if (e.send === "body") C(c, "Content-Type") || (c["Content-Type"] = t.type), l = t.bytes;
 	else if (e.send === "multipart") {
-		let r = `----SafelightTerminal${k()}`;
-		C(c, "Content-Type", `multipart/form-data; boundary=${r}`), l = w(r, s, e.field, E(n.filename, t.type), t);
+		let r = `----SafelightTerminal${ee()}`;
+		w(c, "Content-Type", `multipart/form-data; boundary=${r}`), l = T(r, s, e.field, D(n.filename, t.type), t);
 	} else {
 		let n = {};
-		for (let [e, t] of s) O(n, e, t);
-		let r = ee(t.bytes);
-		O(n, e.field, e.send === "json-data-url" ? `data:${t.type};base64,${r}` : r), C(c, "Content-Type", "application/json"), l = JSON.stringify(n);
+		for (let [e, t] of s) k(n, e, t);
+		let r = te(t.bytes);
+		k(n, e.field, e.send === "json-data-url" ? `data:${t.type};base64,${r}` : r), w(c, "Content-Type", "application/json"), l = JSON.stringify(n);
 	}
-	return e.auth && r && C(c, e.auth.header, `${e.auth.prefix}${r}`), {
+	return e.auth && r && w(c, e.auth.header, `${e.auth.prefix}${r}`), {
 		ok: !0,
 		url: o,
 		init: {
@@ -210,21 +210,21 @@ function y(e, t, n, r) {
 		}
 	};
 }
-function b(e) {
+function x(e) {
 	return Object.fromEntries(Object.entries(e).map(([e, t]) => [e, encodeURIComponent(t)]));
 }
-var x = (e, t) => e.toLowerCase() === t.toLowerCase();
-function S(e, t) {
-	return Object.keys(e).some((e) => x(e, t));
+var S = (e, t) => e.toLowerCase() === t.toLowerCase();
+function C(e, t) {
+	return Object.keys(e).some((e) => S(e, t));
 }
-function C(e, t, n) {
-	for (let n of Object.keys(e)) x(n, t) && delete e[n];
+function w(e, t, n) {
+	for (let n of Object.keys(e)) S(n, t) && delete e[n];
 	e[t] = n;
 }
-function w(e, t, n, r, i) {
+function T(e, t, n, r, i) {
 	let a = new TextEncoder(), o = "";
-	for (let [n, r] of t) o += `--${e}\r\nContent-Disposition: form-data; name="${T(n)}"\r\n\r\n${r}\r\n`;
-	o += `--${e}\r\nContent-Disposition: form-data; name="${T(n)}"; filename="${T(r)}"\r\nContent-Type: ${i.type}\r\n\r\n`;
+	for (let [n, r] of t) o += `--${e}\r\nContent-Disposition: form-data; name="${E(n)}"\r\n\r\n${r}\r\n`;
+	o += `--${e}\r\nContent-Disposition: form-data; name="${E(n)}"; filename="${E(r)}"\r\nContent-Type: ${i.type}\r\n\r\n`;
 	let s = [
 		a.encode(o),
 		i.bytes,
@@ -233,13 +233,13 @@ function w(e, t, n, r, i) {
 	for (let e of s) c.set(e, l), l += e.length;
 	return c;
 }
-function T(e) {
+function E(e) {
 	return e.replace(/["\r\n\\]/g, "_");
 }
-function E(e, t) {
-	return `${(e ?? "photo").replace(/\.[^./\\]*$/, "") || "photo"}.${D(t)}`;
+function D(e, t) {
+	return `${(e ?? "photo").replace(/\.[^./\\]*$/, "") || "photo"}.${O(t)}`;
 }
-function D(e) {
+function O(e) {
 	switch (e) {
 		case "image/jpeg": return "jpg";
 		case "image/webp": return "webp";
@@ -249,7 +249,7 @@ function D(e) {
 		default: return "png";
 	}
 }
-function O(e, t, n) {
+function k(e, t, n) {
 	let r = t.split("."), i = e;
 	for (let e of r.slice(0, -1)) {
 		let t = i[e];
@@ -257,16 +257,16 @@ function O(e, t, n) {
 	}
 	i[r[r.length - 1]] = n;
 }
-function k() {
+function ee() {
 	let e = /* @__PURE__ */ new Uint8Array(12);
 	return crypto.getRandomValues(e), [...e].map((e) => e.toString(16).padStart(2, "0")).join("");
 }
-function ee(e) {
+function te(e) {
 	let t = "";
 	for (let n = 0; n < e.length; n += 32768) t += String.fromCharCode(...e.subarray(n, n + 32768));
 	return btoa(t);
 }
-function te(e) {
+function ne(e) {
 	try {
 		let t = atob(e.replace(/\s+/g, "")), n = new Uint8Array(t.length);
 		for (let e = 0; e < t.length; e++) n[e] = t.charCodeAt(e);
@@ -275,14 +275,14 @@ function te(e) {
 		return null;
 	}
 }
-function ne(e) {
+function re(e) {
 	let t = (t, ...n) => n.every((n, r) => e[t + r] === n), n = (e, n) => t(e, ...[...n].map((e) => e.charCodeAt(0)));
 	return t(0, 137, 80, 78, 71) ? "image/png" : t(0, 255, 216, 255) ? "image/jpeg" : n(0, "RIFF") && n(8, "WEBP") ? "image/webp" : n(0, "GIF8") ? "image/gif" : t(0, 73, 73, 42, 0) || t(0, 77, 77, 0, 42) ? "image/tiff" : n(4, "ftypavif") || n(4, "ftypavis") ? "image/avif" : null;
 }
-var re = 300;
-async function ie(e, t) {
+var ie = 300;
+async function ae(e, t) {
 	if (!t.ok) {
-		let e = (await t.text().catch(() => "")).trim(), n = e.length > re ? `${e.slice(0, re)}…` : e;
+		let e = (await t.text().catch(() => "")).trim(), n = e.length > ie ? `${e.slice(0, ie)}…` : e;
 		return {
 			kind: "error",
 			error: `The service answered ${`${t.status}${t.statusText ? ` ${t.statusText}` : ""}`}${n ? `: ${n}` : ""}`
@@ -308,14 +308,14 @@ async function ie(e, t) {
 		kind: "url",
 		url: a
 	};
-	let o = /^data:([^;,]+)(?:;[^,]*)?;base64,(.*)$/s.exec(a), s = te(o ? o[2] : a);
+	let o = /^data:([^;,]+)(?:;[^,]*)?;base64,(.*)$/s.exec(a), s = ne(o ? o[2] : a);
 	return s ? A(s, o ? o[1].toLowerCase() : "") : {
 		kind: "error",
 		error: `The text at ${i} is neither an address nor base64`
 	};
 }
 function A(e, t) {
-	let n = ne(e);
+	let n = re(e);
 	return n ? {
 		kind: "image",
 		bytes: e,
@@ -348,16 +348,16 @@ var j = {
 		template: "# Runs once on each photo and imports the result as a new photo.\n# Each line is G'MIC words (gmic.eu/reference), run on the photo in turn.\n# #@gui lines give it settings, read here as $1, $2 and on.\n#@gui : Radius = float(2,0,20)\n#@gui : Sharpen = float(40,0,200)\nblur $1\nsharpen $2\n"
 	}
 };
-function ae(e) {
+function oe(e) {
 	return e === "glsl" || e === "js" || e === "gmic";
 }
 //#endregion
 //#region src/ids.ts
-var M = "terminal", N = `${M}.panel`, P = `${M}.effects`, oe = `${M}.toggle`, se = "Ctrl+`", F = "fx_amount";
+var M = "terminal", N = `${M}.panel`, P = `${M}.effects`, se = `${M}.toggle`, ce = "Ctrl+`", F = "fx_amount";
 function I(e) {
 	return `${M}.fx.${e}`;
 }
-function ce(e, t) {
+function le(e, t) {
 	let n = t.phase === "scene" ? "lin" : "c", r = [
 		`if (${F} > 0.0) {`,
 		`vec3 fx_in = ${n};`,
@@ -411,9 +411,9 @@ function ce(e, t) {
 		glsl: r
 	};
 }
-function le(e) {
+function ue(e) {
 	let t = [];
-	return ue(e).split("\n").forEach((e, n) => {
+	return de(e).split("\n").forEach((e, n) => {
 		let r = n + 1;
 		/^\s*#/.test(e) && t.push({
 			line: r,
@@ -427,16 +427,16 @@ function le(e) {
 		});
 	}), t;
 }
-function ue(e) {
+function de(e) {
 	return e.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (e) => e.replace(/[^\n]/g, " "));
 }
-var de = "float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }\nvec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }\nvec3 linearToSrgbU(vec3 c) { c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }\nvec3 linearToSrgb(vec3 c) { return clamp(linearToSrgbU(c), 0.0, 1.0); }";
-function fe(e, t) {
+var fe = "float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }\nvec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }\nvec3 linearToSrgbU(vec3 c) { c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }\nvec3 linearToSrgb(vec3 c) { return clamp(linearToSrgbU(c), 0.0, 1.0); }";
+function pe(e, t) {
 	let n = [
 		"#version 300 es",
 		"precision highp float;",
 		...e.uniforms.map((e) => `uniform ${e.glslType} ${e.key};`),
-		de,
+		fe,
 		"out vec4 fx_frag;",
 		"void main() {",
 		"vec3 c = vec3(0.5);",
@@ -459,7 +459,7 @@ function fe(e, t) {
 		message: r.trim()
 	}), i;
 }
-function pe() {
+function me() {
 	if (typeof OffscreenCanvas > "u") return null;
 	let e = new OffscreenCanvas(1, 1).getContext("webgl2");
 	return e ? (t) => {
@@ -474,8 +474,8 @@ function pe() {
 }
 //#endregion
 //#region src/commands.ts
-var me = 3e5;
-function he(e, t) {
+var he = 3e5;
+function ge(e, t) {
 	return t === "gmic" ? e.commands.has("gmic") : !j[t].unavailable;
 }
 function L(e) {
@@ -493,7 +493,7 @@ function z(e, t, n) {
 	if (!i) throw Error(`No endpoint named "${t}". Type api list to see them.`);
 	return i;
 }
-function ge(e) {
+function _e(e) {
 	let t = e.targets();
 	if (!t.length) throw Error("No photo to work on: select photos in the Library or open one in Develop.");
 	return t;
@@ -503,7 +503,7 @@ function B(e) {
 	if (!t) throw Error("Open a photo in Develop first.");
 	return t;
 }
-function _e(e, t) {
+function ve(e, t) {
 	if (t === "boolean") {
 		if (e === "true" || e === "on") return !0;
 		if (e === "false" || e === "off") return !1;
@@ -513,10 +513,10 @@ function _e(e, t) {
 	if (e.trim() === "" || !Number.isFinite(n)) throw Error(`Give a number, not "${e}"`);
 	return n;
 }
-function ve(e) {
+function ye(e) {
 	if (e.aborted) throw new DOMException("Stopped", "AbortError");
 }
-function ye(e) {
+function be(e) {
 	return {
 		photos: {
 			summary: "the photos commands work on",
@@ -555,7 +555,7 @@ function ye(e) {
 				for (let e = 0; e < n.length; e += 2) {
 					let t = r.find((t) => t.key === n[e]);
 					if (!t) throw Error(`Unknown value "${n[e]}". Type params to list them.`);
-					i.push([t.key, _e(n[e + 1], t.kind)]);
+					i.push([t.key, ve(n[e + 1], t.kind)]);
 				}
 				for (let [t, n] of i) e.develop.set(t, n);
 				await e.develop.commit("Terminal");
@@ -576,7 +576,7 @@ function ye(e) {
 			async run(t, n) {
 				let [i, ...a] = n, { positional: o, flags: c } = r(a), l = o[0];
 				switch (i) {
-					case "list": return be(t, e);
+					case "list": return xe(t, e);
 					case "new": {
 						l || L("fx new <name> [--glsl|--js|--gmic]");
 						let n = s(l);
@@ -587,7 +587,7 @@ function ye(e) {
 							"gmic",
 							"glsl"
 						].find((e) => c.includes(e)) ?? "glsl", i = j[r];
-						if (!he(e, r)) throw Error(i.unavailable ?? "");
+						if (!ge(e, r)) throw Error(i.unavailable ?? "");
 						return e.edit({
 							kind: "effect",
 							isNew: !0,
@@ -634,7 +634,7 @@ function ye(e) {
 			async run(t, n) {
 				let { positional: i, named: a } = r(n), o = R(e, i[0], "run <name> [param=value …]"), s = j[o.kind];
 				if (s.live) throw Error(`${o.name} is a live effect: use fx apply ${o.slug}`);
-				if (!he(e, o.kind)) throw Error(s.unavailable ?? "");
+				if (!ge(e, o.kind)) throw Error(s.unavailable ?? "");
 				if (o.kind === "gmic") {
 					let n = Object.entries(a).map(([e, t]) => `${e}=${t}`);
 					return e.commands.run("gmic", [
@@ -648,7 +648,7 @@ function ye(e) {
 				if (!l.ok) throw Error(`${o.name}: ${l.errors.map((e) => `line ${e.line}: ${e.message}`).join("; ")}`);
 				let u = d(l.params, a);
 				if (!u.ok) throw Error(u.errors.join("; "));
-				await xe(t, e, o.slug, async (n, r) => {
+				await Se(t, e, o.slug, async (n, r) => {
 					r.update(`${e.displayName(n)}: rendering…`);
 					let i = await e.renderForScript(n, t.signal);
 					r.update(`${e.displayName(n)}: running…`);
@@ -716,14 +716,14 @@ function ye(e) {
 						let i = await e.keys.set(n.slug, r.trim());
 						return t.print(i ? `Key kept for ${n.name}.` : `Key held for ${n.name} until Safelight closes: this computer has no keychain.`);
 					}
-					case "send": return Se(t, e, z(e, l, "api send <name> [placeholder=value …]"), c);
+					case "send": return Ce(t, e, z(e, l, "api send <name> [placeholder=value …]"), c);
 					default: L("api <list|new|edit|rm|key|send> …");
 				}
 			}
 		}
 	};
 }
-function be(e, t) {
+function xe(e, t) {
 	let n = t.effects();
 	if (!n.length) return e.info("No effects yet. Make one with: fx new <name> [--glsl|--js|--gmic]");
 	for (let r of n) {
@@ -731,14 +731,14 @@ function be(e, t) {
 		e.print(`${r.slug}  ${i.label}  ${a}${o}`);
 	}
 }
-async function xe(e, t, n, r) {
-	let i = ge(t), a = 0;
+async function Se(e, t, n, r) {
+	let i = _e(t), a = 0;
 	for (let o of i) {
-		ve(e.signal);
+		ye(e.signal);
 		let i = t.displayName(o), s = e.progress(`${i}: starting…`);
 		try {
 			let { data: c, ext: l } = await r(o, s);
-			ve(e.signal);
+			ye(e.signal);
 			let u = await t.importBeside(o, c, n, l);
 			if (!u.ok) throw Error(u.error);
 			a++, s.done(`${i} → ${u.name}`);
@@ -754,8 +754,8 @@ async function V(e, t, n) {
 	if (n.has(r)) throw i();
 	if (!await e.network.hasAccess(t) && !await e.network.requestAccess(t)) throw n.add(r), i();
 }
-async function Se(e, t, n, r) {
-	let i = n.auth ? await t.keys.get(n.slug) : null, a = y(n, {
+async function Ce(e, t, n, r) {
+	let i = n.auth ? await t.keys.get(n.slug) : null, a = b(n, {
 		bytes: /* @__PURE__ */ new Uint8Array(),
 		type: n.format
 	}, {
@@ -763,27 +763,27 @@ async function Se(e, t, n, r) {
 		filename: "photo"
 	}, i);
 	if (!a.ok) throw Error(a.error);
-	ge(t);
+	_e(t);
 	let o = /* @__PURE__ */ new Set();
-	await V(t, a.url, o), await xe(e, t, n.slug, async (s, c) => {
+	await V(t, a.url, o), await Se(e, t, n.slug, async (s, c) => {
 		let l = t.displayName(s);
 		c.update(`${l}: rendering…`);
-		let u = y(n, await t.renderForSend(s, n, e.signal), {
+		let u = b(n, await t.renderForSend(s, n, e.signal), {
 			...r,
 			filename: l
 		}, i);
 		if (!u.ok) throw Error(u.error);
 		new URL(u.url).origin !== new URL(a.url).origin && await V(t, u.url, o), c.update(`${l}: sending…`);
-		let d = await ie(n, await t.network.fetch(u.url, {
+		let d = await ae(n, await t.network.fetch(u.url, {
 			...u.init,
-			timeoutMs: me,
+			timeoutMs: he,
 			signal: e.signal
 		}));
 		if (d.kind === "url") {
 			await V(t, d.url, o), c.update(`${l}: downloading…`);
 			let n = await t.network.fetch(d.url, {
 				method: "GET",
-				timeoutMs: me,
+				timeoutMs: he,
 				signal: e.signal
 			});
 			d = n.ok ? A(new Uint8Array(await n.arrayBuffer()), "") : {
@@ -795,7 +795,7 @@ async function Se(e, t, n, r) {
 		if (d.kind !== "image") throw Error("The answer had no image");
 		return {
 			data: new Blob([d.bytes], { type: d.type }),
-			ext: D(d.type)
+			ext: O(d.type)
 		};
 	});
 }
@@ -819,7 +819,7 @@ var H = class {
 function U(e) {
 	return typeof e == "function" ? e() : e;
 }
-var Ce = class {
+var we = class {
 	commands;
 	options;
 	snapshot;
@@ -962,7 +962,7 @@ var Ce = class {
 		let n = this.snapshot.history;
 		return this.cursor === n.length && (this.draft = t), this.cursor = Math.max(0, Math.min(n.length, this.cursor + e)), this.cursor === n.length ? this.draft : n[this.cursor];
 	}
-}, we = {
+}, Te = {
 	fx: {
 		list: "your effects",
 		new: "write a new effect",
@@ -979,7 +979,7 @@ var Ce = class {
 		key: "enter an endpoint's key",
 		send: "send the photos"
 	}
-}, Te = [{
+}, Ee = [{
 	label: "help",
 	insert: "help ",
 	detail: "list the commands, or help <command>"
@@ -987,74 +987,74 @@ var Ce = class {
 	label: "clear",
 	insert: "clear ",
 	detail: "clear the console (Ctrl+L)"
-}], Ee = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
-function De(e, t, n) {
+}], De = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
+function Oe(e, t, n) {
 	let r = t;
 	for (; r > 0 && !/\s/.test(e[r - 1]);) r--;
 	let i = t;
 	for (; i < e.length && !/\s/.test(e[i]);) i++;
-	let a = e.slice(r, t), o = e.slice(0, r).trim(), s = o ? o.split(/\s+/) : [], c = e.slice(i).trim(), l = ke(a, Ae(s, [...s, ...c ? c.split(/\s+/) : []], a, n)), u = l.length === 1 && l[0].insert.trim() === a ? [] : l;
+	let a = e.slice(r, t), o = e.slice(0, r).trim(), s = o ? o.split(/\s+/) : [], c = e.slice(i).trim(), l = Ae(a, je(s, [...s, ...c ? c.split(/\s+/) : []], a, n)), u = l.length === 1 && l[0].insert.trim() === a ? [] : l;
 	return {
 		from: r,
 		to: i,
 		items: u
 	};
 }
-function Oe(e, t, n) {
+function ke(e, t, n) {
 	let r = e.slice(t.to), i = /^\s/.test(r) ? n.insert.trimEnd() : n.insert, a = t.from + i.length + (/^\s/.test(r) && i !== n.insert ? 1 : 0);
 	return {
 		text: e.slice(0, t.from) + i + r,
 		cursor: a
 	};
 }
-function ke(e, t) {
+function Ae(e, t) {
 	let n = e.toLowerCase();
 	if (!n) return t;
 	let r = t.filter((e) => e.label.toLowerCase().startsWith(n)), i = t.filter((e) => !e.label.toLowerCase().startsWith(n) && e.label.toLowerCase().includes(n));
 	return [...r, ...i];
 }
-function Ae(e, t, n, r) {
+function je(e, t, n, r) {
 	let [i, a] = e, o = e.length;
 	if (o === 0) return n ? [...Object.entries(U(r.commands)).map(([e, t]) => ({
 		label: e,
 		insert: `${e} `,
 		detail: t.summary
-	})), ...Te] : [];
+	})), ...Ee] : [];
 	if (i === "help") return o === 1 ? Object.entries(U(r.commands)).map(([e, t]) => ({
 		label: e,
 		insert: `${e} `,
 		detail: t.summary
 	})) : [];
-	if (i === "fx") return je(o, a, t, r);
+	if (i === "fx") return Me(o, a, t, r);
 	if (i === "run") {
-		if (o === 1) return W(r.effects().filter((e) => !j[e.kind].live && Ne(e.kind, r)));
+		if (o === 1) return W(r.effects().filter((e) => !j[e.kind].live && Pe(e.kind, r)));
 		let i = r.effects().find((t) => t.slug === e[1]), a = i && i.kind !== "gmic" ? c(i.source, i.kind) : null;
-		return a?.ok ? Re(a.params, t, n) : [];
+		return a?.ok ? ze(a.params, t, n) : [];
 	}
-	if (i === "api") return Me(o, a, e, t, r);
-	if (i === "get") return o === 1 ? Fe(r.developKeys()) : [];
-	if (i === "set") return o % 2 == 1 ? Fe(r.developKeys()) : r.developKeys().find((t) => t.key === e[o - 1])?.kind === "boolean" ? [Ie("true"), Ie("false")] : [];
+	if (i === "api") return Ne(o, a, e, t, r);
+	if (i === "get") return o === 1 ? Ie(r.developKeys()) : [];
+	if (i === "set") return o % 2 == 1 ? Ie(r.developKeys()) : r.developKeys().find((t) => t.key === e[o - 1])?.kind === "boolean" ? [Le("true"), Le("false")] : [];
 	let s = U(r.commands)[i];
 	return o === 1 && s?.subcommands ? s.subcommands.map((e) => ({
 		label: e,
 		insert: `${e} `
 	})) : [];
 }
-function je(e, t, n, r) {
-	if (e === 1) return Pe("fx", r);
+function Me(e, t, n, r) {
+	if (e === 1) return Fe("fx", r);
 	let i = r.effects();
 	return e === 2 && (t === "edit" || t === "rm") ? W(i) : e === 2 && (t === "apply" || t === "off") ? W(i.filter((e) => e.kind === "glsl")) : e >= 3 && t === "new" ? [
 		"glsl",
 		"js",
 		"gmic"
-	].filter((e) => Ne(e, r) && !n.includes(`--${e}`)).map((e) => ({
+	].filter((e) => Pe(e, r) && !n.includes(`--${e}`)).map((e) => ({
 		label: `--${e}`,
 		insert: `--${e} `,
 		detail: j[e].label
 	})) : [];
 }
-function Me(e, t, n, r, i) {
-	if (e === 1) return Pe("api", i);
+function Ne(e, t, n, r, i) {
+	if (e === 1) return Fe("api", i);
 	let a = i.endpoints();
 	if (e === 2 && t && [
 		"edit",
@@ -1074,8 +1074,8 @@ function Me(e, t, n, r, i) {
 			e.url,
 			...Object.values(e.fields),
 			...Object.values(e.headers)
-		]) for (let e of n.matchAll(Ee)) e[1] !== "filename" && !t.includes(e[1]) && t.push(e[1]);
-		return t.filter((e) => !Le(r, e)).map((e) => ({
+		]) for (let e of n.matchAll(De)) e[1] !== "filename" && !t.includes(e[1]) && t.push(e[1]);
+		return t.filter((e) => !Re(r, e)).map((e) => ({
 			label: `${e}=`,
 			insert: `${e}=`,
 			detail: "placeholder"
@@ -1083,14 +1083,14 @@ function Me(e, t, n, r, i) {
 	}
 	return [];
 }
-function Ne(e, t) {
+function Pe(e, t) {
 	return e === "gmic" ? Object.hasOwn(U(t.commands), "gmic") : !j[e].unavailable;
 }
-function Pe(e, t) {
+function Fe(e, t) {
 	return (U(t.commands)[e]?.subcommands ?? []).map((t) => ({
 		label: t,
 		insert: `${t} `,
-		detail: we[e]?.[t]
+		detail: Te[e]?.[t]
 	}));
 }
 function W(e) {
@@ -1100,23 +1100,23 @@ function W(e) {
 		detail: j[e.kind].label
 	}));
 }
-function Fe(e) {
+function Ie(e) {
 	return e.map((e) => ({
 		label: e.key,
 		insert: `${e.key} `,
 		detail: e.label === e.key ? void 0 : e.label
 	}));
 }
-function Ie(e) {
+function Le(e) {
 	return {
 		label: e,
 		insert: `${e} `
 	};
 }
-function Le(e, t) {
+function Re(e, t) {
 	return e.some((e) => e.startsWith(`${t}=`));
 }
-function Re(e, t, n) {
+function ze(e, t, n) {
 	let r = n.indexOf("=");
 	if (r > 0) {
 		let t = e.find((e) => e.key === n.slice(0, r));
@@ -1125,18 +1125,18 @@ function Re(e, t, n) {
 			insert: `${t.key}=${e} `
 		})) : [];
 	}
-	return e.filter((e) => !Le(t, e.key)).map((e) => ({
+	return e.filter((e) => !Re(t, e.key)).map((e) => ({
 		label: `${e.key}=`,
 		insert: `${e.key}=`,
-		detail: ze(e)
+		detail: Be(e)
 	}));
 }
-function ze(e) {
+function Be(e) {
 	if (e.type === "bool") return `bool, default ${e.default}`;
 	let t = e.min !== void 0 && e.max !== void 0 ? ` ${e.min} to ${e.max}` : "";
 	return `${e.type}${t}, default ${e.default}`;
 }
-var Be = class {
+var Ve = class {
 	host;
 	registered = /* @__PURE__ */ new Map();
 	constructor(e) {
@@ -1150,18 +1150,18 @@ var Be = class {
 				t.push(`${r.name}: only 24 GLSL effects run at once`);
 				continue;
 			}
-			let e = c(r.source, "glsl"), i = e.ok ? le(r.source) : e.errors;
-			!e.ok || i.length ? t.push(`${r.name}: ${i.map((e) => `line ${e.line}: ${e.message}`).join("; ")}`) : n.set(r.slug, ce(r, e));
+			let e = c(r.source, "glsl"), i = e.ok ? ue(r.source) : e.errors;
+			!e.ok || i.length ? t.push(`${r.name}: ${i.map((e) => `line ${e.line}: ${e.message}`).join("; ")}`) : n.set(r.slug, le(r, e));
 		}
-		for (let [e, t] of this.registered) n.has(e) ? t === Ve(n.get(e)) && n.delete(e) : (this.host.unregister(I(e)), this.registered.delete(e));
-		for (let [e, t] of n) this.host.register(t), this.registered.set(e, Ve(t));
+		for (let [e, t] of this.registered) n.has(e) ? t === He(n.get(e)) && n.delete(e) : (this.host.unregister(I(e)), this.registered.delete(e));
+		for (let [e, t] of n) this.host.register(t), this.registered.set(e, He(t));
 		return t;
 	}
 	has(e) {
 		return this.registered.has(e);
 	}
 };
-function Ve(e) {
+function He(e) {
 	return JSON.stringify([
 		e.name,
 		e.phase,
@@ -1172,44 +1172,47 @@ function Ve(e) {
 //#endregion
 //#region src/rt.ts
 var G, K;
-function He(e) {
+function Ue(e) {
 	K = e, G = e.react;
 }
 //#endregion
 //#region src/EffectsPanel.tsx
-var Ue = "Script Effects", We = (e, t) => 10 ** Math.floor(Math.log10((t - e) / 100)), q = (e, t, n = 0) => Number((Math.round((e - n) / t) * t + n).toFixed(Math.min(100, Math.max(0, -Math.floor(Math.log10(t))))));
-function Ge(e, t) {
+var q = "Script Effects", We = (e, t) => 10 ** Math.floor(Math.log10((t - e) / 100)), Ge = (e, t, n = 0) => Number((Math.round((e - n) / t) * t + n).toFixed(Math.min(100, Math.max(0, -Math.floor(Math.log10(t))))));
+function Ke(e, t) {
 	return function() {
-		let n = G.useSyncExternalStore(e.subscribe, e.get), r = K.develop.useParamScope(), i = n.filter((e) => e.kind === "glsl" && t(e.slug)), { Panel: a } = K.components, { Stack: o, Text: s } = K.ui;
-		return /* @__PURE__ */ G.createElement(a, { title: Ue }, i.length ? /* @__PURE__ */ G.createElement(o, { gap: 4 }, i.map((e) => /* @__PURE__ */ G.createElement(Ke, {
+		let n = G.useSyncExternalStore(e.subscribe, e.get), r = K.develop.useParamScope(), i = n.filter((e) => e.kind === "glsl" && t(e.slug)), { Panel: a } = K.components, { Stack: o, Text: s } = K.ui, c = K.i18n.useT();
+		return /* @__PURE__ */ G.createElement(a, {
+			id: q,
+			title: c(q)
+		}, i.length ? /* @__PURE__ */ G.createElement(o, { gap: 4 }, i.map((e) => /* @__PURE__ */ G.createElement(qe, {
 			key: e.slug,
 			effect: e,
 			scope: r
 		}))) : /* @__PURE__ */ G.createElement(s, {
 			tone: "muted",
-			title: "Open the Terminal and type fx new <name>"
-		}, "No live effects"));
+			title: c("Open the Terminal and type fx new <name>")
+		}, c("No live effects")));
 	};
 }
-function Ke({ effect: e, scope: t }) {
-	let { Slider: n } = K.components, { Section: r, NumberInput: i, Toggle: a, Row: o, Stack: s, Text: l } = K.ui, u = c(e.source, "glsl"), d = I(e.slug), f = (e) => `${d}.${e}`, p = () => t.commit(`Terminal: ${e.name}`), m = u.ok ? u.params : [];
+function qe({ effect: e, scope: t }) {
+	let { Slider: n } = K.components, { Section: r, NumberInput: i, Toggle: a, Row: o, Stack: s, Text: l } = K.ui, u = K.i18n.useT(), d = c(e.source, "glsl"), f = I(e.slug), p = (e) => `${f}.${e}`, m = () => t.commit(`Terminal: ${e.name}`), h = d.ok ? d.params : [];
 	return /* @__PURE__ */ G.createElement(r, { title: e.name }, /* @__PURE__ */ G.createElement(s, { gap: 2 }, /* @__PURE__ */ G.createElement(n, {
-		label: "Amount",
-		value: q(Number(t.getParam(f("fx_amount")) ?? 0), .01),
+		label: u("Amount"),
+		value: Ge(Number(t.getParam(p("fx_amount")) ?? 0), .01),
 		min: 0,
 		max: 1,
 		step: .01,
 		defaultValue: 0,
-		onChange: (e) => t.setParams({ [f(F)]: e }),
-		onCommit: p
-	}), m.map((e) => {
-		let r = t.getParam(f(e.key)) ?? e.default;
+		onChange: (e) => t.setParams({ [p(F)]: e }),
+		onCommit: m
+	}), h.map((e) => {
+		let r = t.getParam(p(e.key)) ?? e.default;
 		if (e.type === "bool") return /* @__PURE__ */ G.createElement(a, {
 			key: e.key,
 			label: e.label,
 			checked: r === !0,
 			onChange: (n) => {
-				t.setParams({ [f(e.key)]: n }), p();
+				t.setParams({ [p(e.key)]: n }), m();
 			}
 		});
 		if (e.min === void 0 || e.max === void 0) return /* @__PURE__ */ G.createElement(o, {
@@ -1221,26 +1224,26 @@ function Ke({ effect: e, scope: t }) {
 			step: e.type === "int" ? 1 : .01,
 			value: Number(r),
 			onChange: (n) => {
-				t.setParams({ [f(e.key)]: e.type === "int" ? Math.round(n) : n }), p();
+				t.setParams({ [p(e.key)]: e.type === "int" ? Math.round(n) : n }), m();
 			}
 		}));
 		let s = e.type === "int" ? 1 : We(e.min, e.max);
 		return /* @__PURE__ */ G.createElement(n, {
 			key: e.key,
 			label: e.label,
-			value: q(Number(r), s, e.min),
+			value: Ge(Number(r), s, e.min),
 			min: e.min,
 			max: e.max,
 			step: s,
 			defaultValue: e.default,
-			onChange: (n) => t.setParams({ [f(e.key)]: e.type === "int" ? Math.round(n) : n }),
-			onCommit: p
+			onChange: (n) => t.setParams({ [p(e.key)]: e.type === "int" ? Math.round(n) : n }),
+			onCommit: m
 		});
 	})));
 }
 //#endregion
 //#region src/extension-commands.ts
-async function qe(e, t, n, r, i) {
+async function Je(e, t, n, r, i) {
 	await e.run(t, {
 		words: n,
 		photos: r,
@@ -1251,25 +1254,25 @@ async function qe(e, t, n, r, i) {
 		progress: i.progress
 	});
 }
-function Je(e, t, n) {
+function Ye(e, t, n) {
 	let r = {};
 	for (let i of e.list()) n.includes(i.name) || Object.hasOwn(r, i.name) || (r[i.name] = {
 		summary: i.summary,
 		usage: i.usage.join("\n"),
 		subcommands: i.subcommands.map((e) => e.name),
-		run: (n, r) => qe(e, i.name, r, t(), n)
+		run: (n, r) => Je(e, i.name, r, t(), n)
 	});
 	return r;
 }
 //#endregion
 //#region src/library.ts
-var Ye = "effects", Xe = "endpoints", J = (e) => typeof e == "object" && !!e && !Array.isArray(e), Y = (e) => typeof e == "string", Ze = (e) => J(e) ? Object.fromEntries(Object.entries(e).filter((e) => Y(e[1]))) : {};
+var Xe = "effects", Ze = "endpoints", J = (e) => typeof e == "object" && !!e && !Array.isArray(e), Y = (e) => typeof e == "string", Qe = (e) => J(e) ? Object.fromEntries(Object.entries(e).filter((e) => Y(e[1]))) : {};
 function X(e) {
-	let t = e.get(Ye, []);
+	let t = e.get(Xe, []);
 	if (!Array.isArray(t)) return [];
 	let n = /* @__PURE__ */ new Set(), r = [];
 	for (let e of t) {
-		if (!J(e) || !Y(e.name) || !Y(e.source) || !ae(e.kind)) continue;
+		if (!J(e) || !Y(e.name) || !Y(e.source) || !oe(e.kind)) continue;
 		let t = s(e.name);
 		t && !n.has(t) && (n.add(t), r.push({
 			name: e.name,
@@ -1280,20 +1283,20 @@ function X(e) {
 	}
 	return r;
 }
-function Qe(e, t) {
-	e.set(Ye, t.map(({ name: e, kind: t, source: n }) => ({
+function $e(e, t) {
+	e.set(Xe, t.map(({ name: e, kind: t, source: n }) => ({
 		name: e,
 		kind: t,
 		source: n
 	})));
 }
-var $e = [
+var et = [
 	"multipart",
 	"body",
 	"json-base64",
 	"json-data-url"
-], et = ["image", "json"], tt = ["image/jpeg", "image/png"];
-function nt(e) {
+], tt = ["image", "json"], nt = ["image/jpeg", "image/png"];
+function rt(e) {
 	if (!J(e) || !Y(e.name) || !Y(e.url)) return null;
 	let t = f(e.name, e.url);
 	if (!t.slug) return null;
@@ -1304,48 +1307,48 @@ function nt(e) {
 	return {
 		...t,
 		method: e.method === "PUT" ? "PUT" : "POST",
-		send: $e.includes(e.send) ? e.send : t.send,
+		send: et.includes(e.send) ? e.send : t.send,
 		field: Y(e.field) ? e.field : t.field,
-		format: tt.includes(e.format) ? e.format : t.format,
+		format: nt.includes(e.format) ? e.format : t.format,
 		longEdge: e.longEdge === null ? null : typeof e.longEdge == "number" && e.longEdge >= 16 ? Math.round(e.longEdge) : t.longEdge,
 		quality: typeof e.quality == "number" ? Math.min(1, Math.max(.1, e.quality)) : t.quality,
-		fields: Ze(e.fields),
-		headers: Ze(e.headers),
+		fields: Qe(e.fields),
+		headers: Qe(e.headers),
 		auth: n,
-		reply: et.includes(e.reply) ? e.reply : t.reply,
+		reply: tt.includes(e.reply) ? e.reply : t.reply,
 		path: Y(e.path) ? e.path : ""
 	};
 }
-function rt(e) {
-	let t = e.get(Xe, []);
+function it(e) {
+	let t = e.get(Ze, []);
 	if (!Array.isArray(t)) return [];
 	let n = /* @__PURE__ */ new Set();
-	return t.map(nt).filter((e) => !!e && !n.has(e.slug) && !!n.add(e.slug));
+	return t.map(rt).filter((e) => !!e && !n.has(e.slug) && !!n.add(e.slug));
 }
-function it(e, t) {
-	e.set(Xe, t.map(({ slug: e, ...t }) => t));
+function at(e, t) {
+	e.set(Ze, t.map(({ slug: e, ...t }) => t));
 }
 //#endregion
 //#region src/effects/js-runner.ts
-var at = "\"use strict\";\n(() => {\n  const names = [\"fetch\", \"XMLHttpRequest\", \"WebSocket\", \"EventSource\", \"importScripts\", \"Worker\", \"SharedWorker\"];\n  for (const scope of [globalThis, self]) {\n    for (let o = scope; o; o = Object.getPrototypeOf(o)) {\n      for (const n of names) if (Object.prototype.hasOwnProperty.call(o, n)) try { delete o[n]; } catch {}\n    }\n    for (const n of names) try { Object.defineProperty(scope, n, { value: undefined, writable: false, configurable: false }); } catch {}\n  }\n})();\n(() => {\n  // Helpers are properties of the global object, not declarations, so the\n  // script may declare its own of the same name; one it declared as a\n  // function is in place before this runs, and is left alone.\n  const post = self.postMessage.bind(self);\n  const MAX_LOG = 500;\n  let logged = 0;\n  let lastProgress = -1;\n  let lastProgressAt = 0;\n  const helpers = {\n    clamp: (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x)),\n    lerp: (a, b, t) => a + (b - a) * t,\n    luma: (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b,\n    toLinear: (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)),\n    toSrgb: (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055),\n    createImage: (width, height) => {\n      const data = new Float32Array(width * height * 4);\n      for (let i = 3; i < data.length; i += 4) data[i] = 1;\n      return { width, height, data };\n    },\n    progress: (fraction) => {\n      const value = Number(fraction);\n      const now = Date.now();\n      if (value >= 1 || Math.abs(value - lastProgress) >= 0.01 || now - lastProgressAt >= 250) {\n        lastProgress = value;\n        lastProgressAt = now;\n        post({ type: \"progress\", value });\n      }\n    },\n    log: (...values) => {\n      if (++logged <= MAX_LOG) post({ type: \"log\", text: values.map((v) => (typeof v === \"string\" ? v : JSON.stringify(v))).join(\" \") });\n    },\n  };\n  for (const [name, fn] of Object.entries(helpers)) if (!(name in globalThis)) globalThis[name] = fn;\n  self.onmessage = async (event) => {\n    const fail = (e) => post({ type: \"error\", message: e && e.name ? e.name + \": \" + e.message : String(e), stack: e && e.stack ? String(e.stack) : \"\" });\n    let fn;\n    try { fn = effect; } catch { fn = undefined; }\n    if (typeof fn !== \"function\") return post({ type: \"error\", message: \"The script has no function effect(image, params)\", stack: \"\" });\n    let out;\n    try { out = await fn(event.data.image, event.data.params); } catch (e) { return fail(e); }\n    if (logged > MAX_LOG) post({ type: \"log\", text: \"… \" + (logged - MAX_LOG) + \" more log lines not shown\" });\n    if (!out || typeof out !== \"object\" || !Number.isInteger(out.width) || !Number.isInteger(out.height) || out.width < 1 || out.height < 1)\n      return post({ type: \"error\", message: \"effect() must return an image: { width, height, data }\", stack: \"\" });\n    if (!out.data || out.data.length !== out.width * out.height * 4)\n      return post({ type: \"error\", message: \"The image's data must hold width × height × 4 values\", stack: \"\" });\n    const data = out.data instanceof Float32Array ? out.data : Float32Array.from(out.data);\n    post({ type: \"done\", image: { width: out.width, height: out.height, data } }, [data.buffer]);\n  };\n})();\n", ot = at.split("\n").length - 1;
-function st(e) {
-	return at + e;
-}
+var ot = "\"use strict\";\n(() => {\n  const names = [\"fetch\", \"XMLHttpRequest\", \"WebSocket\", \"EventSource\", \"importScripts\", \"Worker\", \"SharedWorker\"];\n  for (const scope of [globalThis, self]) {\n    for (let o = scope; o; o = Object.getPrototypeOf(o)) {\n      for (const n of names) if (Object.prototype.hasOwnProperty.call(o, n)) try { delete o[n]; } catch {}\n    }\n    for (const n of names) try { Object.defineProperty(scope, n, { value: undefined, writable: false, configurable: false }); } catch {}\n  }\n})();\n(() => {\n  // Helpers are properties of the global object, not declarations, so the\n  // script may declare its own of the same name; one it declared as a\n  // function is in place before this runs, and is left alone.\n  const post = self.postMessage.bind(self);\n  const MAX_LOG = 500;\n  let logged = 0;\n  let lastProgress = -1;\n  let lastProgressAt = 0;\n  const helpers = {\n    clamp: (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x)),\n    lerp: (a, b, t) => a + (b - a) * t,\n    luma: (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b,\n    toLinear: (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)),\n    toSrgb: (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055),\n    createImage: (width, height) => {\n      const data = new Float32Array(width * height * 4);\n      for (let i = 3; i < data.length; i += 4) data[i] = 1;\n      return { width, height, data };\n    },\n    progress: (fraction) => {\n      const value = Number(fraction);\n      const now = Date.now();\n      if (value >= 1 || Math.abs(value - lastProgress) >= 0.01 || now - lastProgressAt >= 250) {\n        lastProgress = value;\n        lastProgressAt = now;\n        post({ type: \"progress\", value });\n      }\n    },\n    log: (...values) => {\n      if (++logged <= MAX_LOG) post({ type: \"log\", text: values.map((v) => (typeof v === \"string\" ? v : JSON.stringify(v))).join(\" \") });\n    },\n  };\n  for (const [name, fn] of Object.entries(helpers)) if (!(name in globalThis)) globalThis[name] = fn;\n  self.onmessage = async (event) => {\n    const fail = (e) => post({ type: \"error\", message: e && e.name ? e.name + \": \" + e.message : String(e), stack: e && e.stack ? String(e.stack) : \"\" });\n    let fn;\n    try { fn = effect; } catch { fn = undefined; }\n    if (typeof fn !== \"function\") return post({ type: \"error\", message: \"The script has no function effect(image, params)\", stack: \"\" });\n    let out;\n    try { out = await fn(event.data.image, event.data.params); } catch (e) { return fail(e); }\n    if (logged > MAX_LOG) post({ type: \"log\", text: \"… \" + (logged - MAX_LOG) + \" more log lines not shown\" });\n    if (!out || typeof out !== \"object\" || !Number.isInteger(out.width) || !Number.isInteger(out.height) || out.width < 1 || out.height < 1)\n      return post({ type: \"error\", message: \"effect() must return an image: { width, height, data }\", stack: \"\" });\n    if (!out.data || out.data.length !== out.width * out.height * 4)\n      return post({ type: \"error\", message: \"The image's data must hold width × height × 4 values\", stack: \"\" });\n    const data = out.data instanceof Float32Array ? out.data : Float32Array.from(out.data);\n    post({ type: \"done\", image: { width: out.width, height: out.height, data } }, [data.buffer]);\n  };\n})();\n", st = ot.split("\n").length - 1;
 function ct(e) {
+	return ot + e;
+}
+function lt(e) {
 	let t = URL.createObjectURL(new Blob([e], { type: "text/javascript" })), n = new Worker(t);
 	return URL.revokeObjectURL(t), n;
 }
-function lt(e, t) {
+function ut(e, t) {
 	return new Promise((n, r) => {
-		if (t.signal?.aborted) return r(ut());
-		let i = (t.createWorker ?? ct)(st(e)), a = (e) => {
+		if (t.signal?.aborted) return r(dt());
+		let i = (t.createWorker ?? lt)(ct(e)), a = (e) => {
 			clearTimeout(s), t.signal?.removeEventListener("abort", o), i.onmessage = null, i.onerror = null, i.terminate(), e();
-		}, o = () => a(() => r(ut())), s = setTimeout(() => a(() => r(/* @__PURE__ */ Error(`The script took longer than ${t.timeoutMs / 1e3} s`))), t.timeoutMs);
+		}, o = () => a(() => r(dt())), s = setTimeout(() => a(() => r(/* @__PURE__ */ Error(`The script took longer than ${t.timeoutMs / 1e3} s`))), t.timeoutMs);
 		t.signal?.addEventListener("abort", o), i.onerror = (e) => {
-			e.preventDefault(), a(() => r(Error(ft(e.lineno, e.message))));
+			e.preventDefault(), a(() => r(Error(pt(e.lineno, e.message))));
 		}, i.onmessage = ({ data: e }) => {
 			let i = e;
-			i.type === "progress" ? t.onProgress?.(i.value) : i.type === "log" ? t.onLog?.(i.text) : i.type === "error" ? a(() => r(Error(ft(dt(i.stack), i.message)))) : i.type === "done" && a(() => n(i.image));
+			i.type === "progress" ? t.onProgress?.(i.value) : i.type === "log" ? t.onLog?.(i.text) : i.type === "error" ? a(() => r(Error(pt(ft(i.stack), i.message)))) : i.type === "done" && a(() => n(i.image));
 		};
 		let { image: c } = t;
 		i.postMessage({
@@ -1354,23 +1357,23 @@ function lt(e, t) {
 		}, [c.data.buffer]);
 	});
 }
-function ut() {
+function dt() {
 	return new DOMException("The script was stopped", "AbortError");
 }
-function dt(e) {
+function ft(e) {
 	for (let t of e.matchAll(/blob:\S*?:(\d+):\d+/g)) {
 		let e = Number(t[1]);
-		if (e > ot) return e;
+		if (e > st) return e;
 	}
 	return 0;
 }
-function ft(e, t) {
-	let n = e - ot;
+function pt(e, t) {
+	let n = e - st;
 	return n > 0 ? `line ${n}: ${t}` : t;
 }
 //#endregion
 //#region src/pixels.ts
-function pt(e, t, n) {
+function mt(e, t, n) {
 	let r = new Float32Array(e.length);
 	for (let t = 0; t < e.length; t++) r[t] = e[t] / 255;
 	return {
@@ -1379,7 +1382,7 @@ function pt(e, t, n) {
 		data: r
 	};
 }
-function mt(e) {
+function ht(e) {
 	let t = new Uint8ClampedArray(e.data.length);
 	for (let n = 0; n < t.length; n++) {
 		let r = e.data[n];
@@ -1387,7 +1390,7 @@ function mt(e) {
 	}
 	return t;
 }
-async function ht(e) {
+async function gt(e) {
 	let t = await createImageBitmap(e, {
 		colorSpaceConversion: "none",
 		premultiplyAlpha: "none"
@@ -1404,18 +1407,18 @@ async function ht(e) {
 		t.close();
 	}
 }
-async function gt(e) {
+async function _t(e) {
 	let t = new OffscreenCanvas(e.width, e.height), n = t.getContext("2d", { colorSpace: "srgb" });
 	if (!n) throw Error("No 2D canvas to write the image with");
-	return n.putImageData(new ImageData(mt(e), e.width, e.height), 0, 0), t.convertToBlob({ type: "image/png" });
+	return n.putImageData(new ImageData(ht(e), e.width, e.height), 0, 0), t.convertToBlob({ type: "image/png" });
 }
-function _t(e, t, n, r) {
+function vt(e, t, n, r) {
 	return `${e.replace(/\.[^.]*$/, "") || e}-${t}${r > 1 ? `-${r}` : ""}.${n}`;
 }
-var vt = /already exists/i, yt = 99;
-async function bt(e, t, n, r, i, a) {
-	for (let o = 1; o <= yt; o++) {
-		let s = _t(n, i, a, o), [c] = await e([{
+var yt = /already exists/i, bt = 99;
+async function xt(e, t, n, r, i, a) {
+	for (let o = 1; o <= bt; o++) {
+		let s = vt(n, i, a, o), [c] = await e([{
 			name: s,
 			data: r
 		}], { folder: t.folder });
@@ -1428,28 +1431,28 @@ async function bt(e, t, n, r, i, a) {
 			name: s,
 			id: c.id
 		};
-		if (!vt.test(c.error)) return {
+		if (!yt.test(c.error)) return {
 			ok: !1,
 			error: c.error
 		};
 	}
 	return {
 		ok: !1,
-		error: `Every name up to ${_t(n, i, a, yt)} is in use`
+		error: `Every name up to ${vt(n, i, a, bt)} is in use`
 	};
 }
 //#endregion
 //#region src/settings.ts
-var xt = "scriptSize", St = "timeLimit", Ct = "history", Z = 4096, wt = 16384;
-function Tt(e) {
-	let t = e.get(xt, Z);
-	return typeof t == "number" && Number.isFinite(t) && t >= 0 ? Math.min(wt, Math.round(t)) : Z;
-}
+var St = "scriptSize", Ct = "timeLimit", wt = "history", Z = 4096, Tt = 16384;
 function Et(e) {
-	let t = e.get(St, 120);
+	let t = e.get(St, Z);
+	return typeof t == "number" && Number.isFinite(t) && t >= 0 ? Math.min(Tt, Math.round(t)) : Z;
+}
+function Dt(e) {
+	let t = e.get(Ct, 120);
 	return typeof t == "number" && Number.isFinite(t) ? Math.min(3600, Math.max(10, t)) : 120;
 }
-var Dt = {
+var Ot = {
 	title: "Terminal",
 	keywords: [
 		"console",
@@ -1457,16 +1460,16 @@ var Dt = {
 		"shortcut"
 	],
 	fields: [{
-		key: xt,
+		key: St,
 		label: "Script render size",
 		hint: "Long edge in pixels of the photo a JavaScript effect gets; 0 for the original size. A float image takes 16 bytes a pixel.",
 		type: "number",
 		default: Z,
 		min: 0,
-		max: wt,
+		max: Tt,
 		step: 256
 	}, {
-		key: St,
+		key: Ct,
 		label: "Script time limit",
 		hint: "Seconds a JavaScript effect may take on one photo before it is stopped.",
 		type: "number",
@@ -1478,7 +1481,7 @@ var Dt = {
 };
 //#endregion
 //#region src/services.ts
-async function Ot(e, t, n, r) {
+async function kt(e, t, n, r) {
 	let [i] = await e.export.renderPhotos([t], {
 		colorSpace: "srgb",
 		includeMetadata: !1,
@@ -1493,7 +1496,7 @@ async function Ot(e, t, n, r) {
 	if (!i?.blob) throw Error("Safelight couldn't render the photo");
 	return i.blob;
 }
-function kt(e, t, n, r) {
+function At(e, t, n, r) {
 	let i = /* @__PURE__ */ new Map(), a = (e) => `key.${e}`, o = () => e.stores.useCatalogStore.getState(), s = () => e.stores.useDevelopStore.getState(), c = () => {
 		let e = s().photoId;
 		return e && o().photos.find((t) => t.id === e) || null;
@@ -1508,15 +1511,15 @@ function kt(e, t, n, r) {
 	return {
 		effects: () => X(e.settings),
 		saveEffects: (t) => {
-			Qe(e.settings, t), r();
+			$e(e.settings, t), r();
 		},
-		endpoints: () => rt(e.settings),
-		saveEndpoints: (t) => it(e.settings, t),
+		endpoints: () => it(e.settings),
+		saveEndpoints: (t) => at(e.settings, t),
 		isLive: (e) => t.has(e),
 		edit: n,
 		commands: {
 			has: (t) => e.commands.list().some((e) => e.name === t),
-			run: (t, n, r) => qe(e.commands, t, n, l(), r)
+			run: (t, n, r) => Je(e.commands, t, n, l(), r)
 		},
 		targets: l,
 		openPhoto: c,
@@ -1556,17 +1559,17 @@ function kt(e, t, n, r) {
 			});
 		},
 		renderForScript: async (t, n) => {
-			let r = await ht(await Ot(e, t, {
+			let r = await gt(await kt(e, t, {
 				format: "image/png",
-				longEdge: Tt(e.settings) || null
+				longEdge: Et(e.settings) || null
 			}, n));
-			return pt(r.data, r.width, r.height);
+			return mt(r.data, r.width, r.height);
 		},
-		runScript: (e, t) => lt(e, t),
-		timeLimitMs: () => Et(e.settings) * 1e3,
-		encodePng: gt,
+		runScript: (e, t) => ut(e, t),
+		timeLimitMs: () => Dt(e.settings) * 1e3,
+		encodePng: _t,
 		renderForSend: async (t, n, r) => {
-			let i = await Ot(e, t, {
+			let i = await kt(e, t, {
 				format: n.format,
 				longEdge: n.longEdge,
 				quality: n.quality
@@ -1576,7 +1579,7 @@ function kt(e, t, n, r) {
 				type: n.format
 			};
 		},
-		importBeside: (t, n, r, i) => bt(e.library.importFiles, t, e.catalog.photoDisplayName(t), n, r, i),
+		importBeside: (t, n, r, i) => xt(e.library.importFiles, t, e.catalog.photoDisplayName(t), n, r, i),
 		network: {
 			hasAccess: (t) => e.network.hasAccess(t),
 			requestAccess: (t) => e.network.requestAccess(t),
@@ -1601,21 +1604,21 @@ function kt(e, t, n, r) {
 }
 //#endregion
 //#region src/console/SuggestionList.tsx
-var At = 20;
-function jt(e) {
-	let t = K.ui.tokens, n = G.useRef(null);
+var jt = 20;
+function Mt(e) {
+	let t = K.ui.tokens, n = K.i18n.useT(), r = G.useRef(null);
 	G.useEffect(() => {
-		n.current?.querySelector(`[data-index="${e.selected}"]`)?.scrollIntoView?.({ block: "nearest" });
+		r.current?.querySelector(`[data-index="${e.selected}"]`)?.scrollIntoView?.({ block: "nearest" });
 	}, [e.selected]);
-	let r = e.items[e.selected]?.detail, i = e.side === "above" ? { bottom: "100%" } : e.side === "below" ? { top: "100%" } : {
+	let i = e.items[e.selected]?.detail, a = e.side === "above" ? { bottom: "100%" } : e.side === "below" ? { top: "100%" } : {
 		...e.side,
 		maxHeight: Math.min(164, e.side.maxHeight)
 	};
 	return /* @__PURE__ */ G.createElement("div", {
-		ref: n,
+		ref: r,
 		id: e.id,
 		role: "listbox",
-		"aria-label": "Suggestions",
+		"aria-label": n("Suggestions"),
 		onMouseDown: (e) => e.preventDefault(),
 		className: "rounded-md border border-border bg-surface-2",
 		style: {
@@ -1625,7 +1628,7 @@ function jt(e) {
 			minWidth: 220,
 			maxWidth: "calc(100% - 16px)",
 			maxHeight: 164,
-			...i,
+			...a,
 			overflowY: "auto",
 			boxShadow: t.shadowMenu,
 			fontFamily: t.fontCode,
@@ -1643,8 +1646,8 @@ function jt(e) {
 			display: "flex",
 			gap: 12,
 			alignItems: "baseline",
-			height: At,
-			lineHeight: `${At}px`,
+			height: jt,
+			lineHeight: `${jt}px`,
 			padding: "0 6px",
 			borderRadius: 3,
 			cursor: "pointer",
@@ -1652,17 +1655,17 @@ function jt(e) {
 			background: r === e.selected ? t.surface4 : "transparent",
 			color: t.textPrimary
 		}
-	}, /* @__PURE__ */ G.createElement("span", null, n.label))), r && /* @__PURE__ */ G.createElement("div", { style: {
+	}, /* @__PURE__ */ G.createElement("span", null, n.label))), i && /* @__PURE__ */ G.createElement("div", { style: {
 		borderTop: `1px solid ${t.borderSubtle}`,
 		marginTop: 2,
 		padding: "3px 6px",
 		color: t.textMuted,
 		whiteSpace: "normal"
-	} }, r));
+	} }, i));
 }
 //#endregion
 //#region src/console/place-list.ts
-function Mt(e, t, n) {
+function Nt(e, t, n) {
 	let r = Math.min(t, Math.max(0, e.top)), i = Math.min(t, Math.max(0, e.bottom)), a = t - i, o = r;
 	return a >= n || o < n && a >= o ? {
 		top: i,
@@ -1672,7 +1675,7 @@ function Mt(e, t, n) {
 		maxHeight: o
 	};
 }
-var Nt = [
+var Pt = [
 	"box-sizing",
 	"font-family",
 	"font-size",
@@ -1695,9 +1698,9 @@ var Nt = [
 	"border-left-width",
 	"border-style"
 ];
-function Pt(e, t) {
+function Ft(e, t) {
 	let n = getComputedStyle(e), r = (e) => parseFloat(e) || 0, i = document.createElement("div");
-	for (let e of Nt) i.style.setProperty(e, n.getPropertyValue(e));
+	for (let e of Pt) i.style.setProperty(e, n.getPropertyValue(e));
 	i.style.position = "absolute", i.style.visibility = "hidden", i.style.top = "0", i.style.left = "-9999px", i.style.whiteSpace = "pre-wrap", i.style.overflowWrap = "break-word", i.style.boxSizing = "border-box", i.style.width = `${e.clientWidth + r(n.borderLeftWidth) + r(n.borderRightWidth)}px`, i.textContent = e.value.slice(0, t);
 	let a = document.createElement("span");
 	a.textContent = "​", i.append(a), document.body.append(i);
@@ -1713,7 +1716,7 @@ var Q = (e) => (t) => ({
 	label: t,
 	insert: t,
 	detail: e
-}), Ft = [
+}), It = [
 	{
 		label: "luma",
 		insert: "luma",
@@ -1734,7 +1737,7 @@ var Q = (e) => (t) => ({
 		insert: "linearToSrgbU",
 		detail: "vec3 linearToSrgbU(vec3 c), keeps values past 1 · Safelight"
 	}
-], It = "abs acos asin atan ceil clamp cos cross degrees distance dot exp exp2 floor fract inversesqrt length log log2 max min mix mod normalize pow radians reflect round sign sin smoothstep sqrt step tan".split(" ").map(Q("GLSL")), Lt = "bool break const continue else false float for if int ivec2 ivec3 mat2 mat3 mat4 true vec2 vec3 vec4 while".split(" ").map(Q("GLSL")), Rt = [
+], Lt = "abs acos asin atan ceil clamp cos cross degrees distance dot exp exp2 floor fract inversesqrt length log log2 max min mix mod normalize pow radians reflect round sign sin smoothstep sqrt step tan".split(" ").map(Q("GLSL")), Rt = "bool break const continue else false float for if int ivec2 ivec3 mat2 mat3 mat4 true vec2 vec3 vec4 while".split(" ").map(Q("GLSL")), zt = [
 	{
 		label: "effect",
 		insert: "effect",
@@ -1790,7 +1793,7 @@ var Q = (e) => (t) => ({
 		insert: "log",
 		detail: "log(...values): printed in the Terminal"
 	}
-], zt = "async await break const continue else false Float32Array for function if let Math new return true while".split(" ").map(Q("JavaScript")), Bt = "abs atan2 cbrt ceil cos exp floor hypot log log2 max min PI pow random round sign sin sqrt tan trunc".split(" ").map(Q("Math")), Vt = [
+], Bt = "async await break const continue else false Float32Array for function if let Math new return true while".split(" ").map(Q("JavaScript")), Vt = "abs atan2 cbrt ceil cos exp floor hypot log log2 max min PI pow random round sign sin sqrt tan trunc".split(" ").map(Q("Math")), Ht = [
 	{
 		label: "width",
 		insert: "width",
@@ -1806,7 +1809,7 @@ var Q = (e) => (t) => ({
 		insert: "data",
 		detail: "Float32Array, RGBA, rows from the top"
 	}
-], Ht = {
+], Ut = {
 	glsl: [{
 		label: "@param",
 		insert: "@param ",
@@ -1821,14 +1824,14 @@ var Q = (e) => (t) => ({
 		insert: "@param ",
 		detail: "@param <name> <float|int|bool> [min max] <default> [label]"
 	}]
-}, Ut = [
+}, Wt = [
 	"float",
 	"int",
 	"bool"
 ].map((e) => ({
 	label: e,
 	insert: `${e} `
-})), Wt = [{
+})), Gt = [{
 	label: "scene",
 	insert: "scene",
 	detail: "linear light, before the display transform"
@@ -1836,12 +1839,12 @@ var Q = (e) => (t) => ({
 	label: "display",
 	insert: "display",
 	detail: "display-encoded (the default)"
-}], Gt = /[A-Za-z0-9_$]/;
-function Kt(e, t, n) {
+}], Kt = /[A-Za-z0-9_$]/;
+function qt(e, t, n) {
 	let r = e.lastIndexOf("\n", t - 1) + 1, i = e.slice(r, t), a = t;
-	for (; a > r && (Gt.test(e[a - 1]) || e[a - 1] === "@");) a--;
+	for (; a > r && (Kt.test(e[a - 1]) || e[a - 1] === "@");) a--;
 	let o = t;
-	for (; o < e.length && Gt.test(e[o]);) o++;
+	for (; o < e.length && Kt.test(e[o]);) o++;
 	let s = e.slice(a, t), l = (e) => {
 		let t = s.toLowerCase(), n = e.filter((e) => e.label.toLowerCase().startsWith(t) && e.label !== s);
 		return {
@@ -1850,34 +1853,34 @@ function Kt(e, t, n) {
 			items: n
 		};
 	};
-	if (/^\s*\/\//.test(i)) return /^\s*\/\/\s*@\w*$/.test(i) ? l(Ht[n]) : n === "glsl" && /^\s*\/\/\s*@phase\s+\w*$/.test(i) ? l(Wt) : /^\s*\/\/\s*@param\s+\w+\s+\w*$/.test(i) ? l(Ut) : l([]);
+	if (/^\s*\/\//.test(i)) return /^\s*\/\/\s*@\w*$/.test(i) ? l(Ut[n]) : n === "glsl" && /^\s*\/\/\s*@phase\s+\w*$/.test(i) ? l(Gt) : /^\s*\/\/\s*@param\s+\w+\s+\w*$/.test(i) ? l(Wt) : l([]);
 	if (/^[0-9]/.test(s)) return l([]);
 	let u = c(e, n), d = u.ok ? u.params : [];
 	if (e[a - 1] === ".") {
 		if (n !== "js") return l([]);
 		let t = /([A-Za-z_$][\w$]*)\.$/.exec(e.slice(r, a))?.[1];
-		return l(t === "params" ? d.map(Jt) : t === "image" ? Vt : t === "Math" ? Bt : []);
+		return l(t === "params" ? d.map(Yt) : t === "image" ? Ht : t === "Math" ? Vt : []);
 	}
 	if (!s) return l([]);
-	let f = n === "glsl" ? /\b(?:float|int|bool|vec[234]|ivec[234]|mat[234])\s+([A-Za-z_]\w*)/g : /\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g, p = [...new Set([...e.matchAll(f)].map((e) => e[1]))].map(Q("declared here")), m = [...d.map(Jt), ...p], h = n === "glsl" ? [
+	let f = n === "glsl" ? /\b(?:float|int|bool|vec[234]|ivec[234]|mat[234])\s+([A-Za-z_]\w*)/g : /\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g, p = [...new Set([...e.matchAll(f)].map((e) => e[1]))].map(Q("declared here")), m = [...d.map(Yt), ...p], h = n === "glsl" ? [
 		{
 			label: "c",
 			insert: "c",
 			detail: "vec3, the colour"
 		},
-		...Ft,
 		...It,
-		...Lt
-	] : [...Rt, ...zt], g = /* @__PURE__ */ new Set();
+		...Lt,
+		...Rt
+	] : [...zt, ...Bt], g = /* @__PURE__ */ new Set();
 	return l([...m, ...h].filter((e) => !g.has(e.label) && !!g.add(e.label)));
 }
-function qt(e, t, n) {
+function Jt(e, t, n) {
 	return {
 		text: e.slice(0, t.from) + n.insert + e.slice(t.to),
 		cursor: t.from + n.insert.length
 	};
 }
-function Jt(e) {
+function Yt(e) {
 	let t = e.type !== "bool" && e.min !== void 0 && e.max !== void 0 ? `, ${e.min} to ${e.max}` : "";
 	return {
 		label: e.key,
@@ -1887,7 +1890,7 @@ function Jt(e) {
 }
 //#endregion
 //#region src/EffectEditor.tsx
-function Yt(e, t) {
+function Xt(e, t) {
 	let n = c(e.source, e.kind);
 	if (!n.ok) return {
 		errors: n.errors,
@@ -1897,64 +1900,64 @@ function Yt(e, t) {
 		errors: [],
 		warnings: []
 	};
-	let r = le(e.source);
+	let r = ue(e.source);
 	return r.length ? {
 		errors: r,
 		warnings: []
-	} : t ? fe(ce(e, n), t) : {
+	} : t ? pe(le(e, n), t) : {
 		errors: [],
 		warnings: [{
 			line: 0,
-			message: "Not compiled ahead: no WebGL2 here. Develop reports any error."
+			message: K.i18n.t("Not compiled ahead: no WebGL2 here. Develop reports any error.")
 		}]
 	};
 }
-var Xt = (e) => e.line ? `line ${e.line}: ${e.message}` : e.message;
-function Zt(e) {
-	let { Button: t, TextArea: n, Row: r, Text: i } = K.ui, [a, o] = G.useState(e.record.source), [s, c] = G.useState(null), [l, u] = G.useState(0), [d, f] = G.useState(!1), [p, m] = G.useState(0), [h, g] = G.useState({
+var Zt = (e) => e.line ? `line ${e.line}: ${e.message}` : e.message;
+function Qt(e) {
+	let { Button: t, TextArea: n, Row: r, Text: i } = K.ui, a = K.i18n.useT(), [o, s] = G.useState(e.record.source), [c, l] = G.useState(null), [u, d] = G.useState(0), [f, p] = G.useState(!1), [m, h] = G.useState(0), [g, _] = G.useState({
 		top: 0,
 		maxHeight: 164
-	}), [_, v] = G.useState(0), y = G.useRef(null), b = G.useRef(null), x = G.useRef(null), S = j[e.record.kind], C = e.record.kind === "gmic" ? null : e.record.kind, w = G.useMemo(() => d && C ? Kt(a, l, C) : null, [
-		d,
-		C,
-		a,
-		l
-	]), T = w?.items ?? [], E = T.length > 0;
+	}), [v, y] = G.useState(0), b = G.useRef(null), x = G.useRef(null), S = G.useRef(null), C = j[e.record.kind], w = e.record.kind === "gmic" ? null : e.record.kind, T = G.useMemo(() => f && w ? qt(o, u, w) : null, [
+		f,
+		w,
+		o,
+		u
+	]), E = T?.items ?? [], D = E.length > 0;
 	G.useLayoutEffect(() => {
-		let e = y.current, t = b.current;
-		if (!E || !e || !t) return;
+		let e = b.current, t = x.current;
+		if (!D || !e || !t) return;
 		let n = t.querySelector("[role=\"listbox\"]"), r = Math.min(164, n?.scrollHeight ?? 164) + 2;
-		g(Mt(Pt(e, l), t.clientHeight, r));
+		_(Nt(Ft(e, u), t.clientHeight, r));
 	}, [
+		D,
+		u,
+		o,
 		E,
-		l,
-		a,
-		T,
-		p,
-		_
+		m,
+		v
 	]), G.useLayoutEffect(() => {
-		x.current !== null && y.current && (y.current.setSelectionRange(x.current, x.current), x.current = null);
+		S.current !== null && b.current && (b.current.setSelectionRange(S.current, S.current), S.current = null);
 	});
-	let D = (e) => {
-		if (!w || !T[e]) return;
-		let t = qt(a, w, T[e]);
-		x.current = t.cursor, o(t.text), u(t.cursor), m(0), f(t.text.slice(0, t.cursor).endsWith(" ") && /@\w+ $/.test(t.text.slice(0, t.cursor)));
-	}, O = (e) => {
-		y.current = e.currentTarget;
+	let O = (e) => {
+		if (!T || !E[e]) return;
+		let t = Jt(o, T, E[e]);
+		S.current = t.cursor, s(t.text), d(t.cursor), h(0), p(t.text.slice(0, t.cursor).endsWith(" ") && /@\w+ $/.test(t.text.slice(0, t.cursor)));
+	}, k = (e) => {
+		b.current = e.currentTarget;
 		let t = e.ctrlKey || e.metaKey;
-		if (t && e.key.toLowerCase() === "s") e.preventDefault(), k();
-		else if (t && e.key === " ") e.preventDefault(), u(e.currentTarget.selectionStart), m(0), f(!0);
-		else if (E && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+		if (t && e.key.toLowerCase() === "s") e.preventDefault(), ee();
+		else if (t && e.key === " ") e.preventDefault(), d(e.currentTarget.selectionStart), h(0), p(!0);
+		else if (D && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
 			e.preventDefault();
 			let t = e.key === "ArrowDown" ? 1 : -1;
-			m((e) => (e + t + T.length) % T.length);
-		} else E && e.key === "Tab" && !e.shiftKey ? (e.preventDefault(), D(p)) : E && e.key === "Escape" ? (e.preventDefault(), e.stopPropagation(), f(!1)) : (e.key === "Enter" || e.key === "ArrowLeft" || e.key === "ArrowRight") && f(!1);
-	}, k = () => {
+			h((e) => (e + t + E.length) % E.length);
+		} else D && e.key === "Tab" && !e.shiftKey ? (e.preventDefault(), O(m)) : D && e.key === "Escape" ? (e.preventDefault(), e.stopPropagation(), p(!1)) : (e.key === "Enter" || e.key === "ArrowLeft" || e.key === "ArrowRight") && p(!1);
+	}, ee = () => {
 		let t = {
 			...e.record,
-			source: a
-		}, n = Yt(t, e.compile);
-		c(n), n.errors.length || e.onSave(t);
+			source: o
+		}, n = Xt(t, e.compile);
+		l(n), n.errors.length || e.onSave(t);
 	};
 	return /* @__PURE__ */ G.createElement("div", { style: {
 		display: "flex",
@@ -1966,16 +1969,16 @@ function Zt(e) {
 	} }, /* @__PURE__ */ G.createElement(r, { gap: 6 }, /* @__PURE__ */ G.createElement("div", { style: {
 		flex: 1,
 		minWidth: 0
-	} }, /* @__PURE__ */ G.createElement(i, null, e.record.name, " ", /* @__PURE__ */ G.createElement(i, { tone: "muted" }, "· ", S.label, S.live ? " · live" : " · run"))), /* @__PURE__ */ G.createElement(t, {
+	} }, /* @__PURE__ */ G.createElement(i, null, e.record.name, " ", /* @__PURE__ */ G.createElement(i, { tone: "muted" }, "· ", a(C.live ? "{engine} · live" : "{engine} · run", { engine: C.label })))), /* @__PURE__ */ G.createElement(t, {
 		size: "sm",
 		variant: "primary",
-		onClick: k
-	}, "Save"), /* @__PURE__ */ G.createElement(t, {
+		onClick: ee
+	}, a("Save")), /* @__PURE__ */ G.createElement(t, {
 		size: "sm",
 		variant: "ghost",
 		onClick: e.onClose
-	}, e.isNew ? "Discard" : "Close")), /* @__PURE__ */ G.createElement("div", {
-		ref: b,
+	}, e.isNew ? a("Discard") : a("Close"))), /* @__PURE__ */ G.createElement("div", {
+		ref: x,
 		style: {
 			position: "relative",
 			flex: 1,
@@ -1984,76 +1987,76 @@ function Zt(e) {
 		}
 	}, /* @__PURE__ */ G.createElement(n, {
 		mono: !0,
-		"aria-label": `${e.record.name} source`,
+		"aria-label": a("{name} source", { name: e.record.name }),
 		role: "combobox",
-		"aria-expanded": E,
-		"aria-controls": E ? "terminal-code-suggestions" : void 0,
-		"aria-activedescendant": E ? `terminal-code-suggestions-${p}` : void 0,
+		"aria-expanded": D,
+		"aria-controls": D ? "terminal-code-suggestions" : void 0,
+		"aria-activedescendant": D ? `terminal-code-suggestions-${m}` : void 0,
 		"aria-autocomplete": "list",
 		spellCheck: !1,
-		value: a,
+		value: o,
 		onChange: (e) => {
-			o(e), m(0), f(!0);
+			s(e), h(0), p(!0);
 		},
 		onInput: (e) => {
-			y.current = e.currentTarget, u(e.currentTarget.selectionStart);
+			b.current = e.currentTarget, d(e.currentTarget.selectionStart);
 		},
 		onSelect: (e) => {
-			y.current = e.currentTarget, u(e.currentTarget.selectionStart);
+			b.current = e.currentTarget, d(e.currentTarget.selectionStart);
 		},
-		onScroll: () => v((e) => e + 1),
-		onMouseDown: () => f(!1),
-		onBlur: () => f(!1),
-		onKeyDown: O,
+		onScroll: () => y((e) => e + 1),
+		onMouseDown: () => p(!1),
+		onBlur: () => p(!1),
+		onKeyDown: k,
 		style: {
 			flex: 1,
 			resize: "none"
 		}
-	}), E && /* @__PURE__ */ G.createElement(jt, {
+	}), D && /* @__PURE__ */ G.createElement(Mt, {
 		id: "terminal-code-suggestions",
-		items: T,
-		selected: p,
-		side: h,
-		onPick: D
-	})), s && (s.errors.length > 0 || s.warnings.length > 0) && /* @__PURE__ */ G.createElement("div", {
+		items: E,
+		selected: m,
+		side: g,
+		onPick: O
+	})), c && (c.errors.length > 0 || c.warnings.length > 0) && /* @__PURE__ */ G.createElement("div", {
 		role: "status",
 		style: {
 			maxHeight: 80,
 			overflow: "auto"
 		}
-	}, s.errors.map((e, t) => /* @__PURE__ */ G.createElement("div", { key: `e${t}` }, /* @__PURE__ */ G.createElement(i, {
+	}, c.errors.map((e, t) => /* @__PURE__ */ G.createElement("div", { key: `e${t}` }, /* @__PURE__ */ G.createElement(i, {
 		mono: !0,
 		selectable: !0,
 		tone: "danger"
-	}, Xt(e)))), s.warnings.map((e, t) => /* @__PURE__ */ G.createElement("div", { key: `w${t}` }, /* @__PURE__ */ G.createElement(i, {
+	}, Zt(e)))), c.warnings.map((e, t) => /* @__PURE__ */ G.createElement("div", { key: `w${t}` }, /* @__PURE__ */ G.createElement(i, {
 		mono: !0,
 		selectable: !0,
 		tone: "muted"
-	}, Xt(e))))));
+	}, Zt(e))))));
 }
 //#endregion
 //#region src/EndpointEditor.tsx
-function Qt(e) {
-	let t = {}, n = e.split(/\r?\n/);
-	for (let e = 0; e < n.length; e++) {
-		let r = n[e];
-		if (!r.trim()) continue;
-		let i = r.indexOf(":"), a = i > 0 ? r.slice(0, i).trim() : "";
-		if (!a) return {
+function $t(e, t = m) {
+	let n = {}, r = e.split(/\r?\n/);
+	for (let e = 0; e < r.length; e++) {
+		let i = r[e];
+		if (!i.trim()) continue;
+		let a = i.indexOf(":"), o = a > 0 ? i.slice(0, a).trim() : "";
+		if (!o) return {
 			ok: !1,
-			error: `Line ${e + 1}: write name: value`
+			error: t("Line {line}: write name: value", { line: e + 1 })
 		};
-		t[a] = r.slice(i + 1).trim();
+		n[o] = i.slice(a + 1).trim();
 	}
 	return {
 		ok: !0,
-		pairs: t
+		pairs: n
 	};
 }
-function $t(e) {
+function en(e) {
 	return Object.entries(e).map(([e, t]) => `${e}: ${t}`).join("\n");
 }
-var en = [
+var tn = [
 	{
 		value: "multipart",
 		label: "Form upload (multipart)"
@@ -2070,42 +2073,45 @@ var en = [
 		value: "json-data-url",
 		label: "JSON, image as a data URL"
 	}
-], tn = [{
+], nn = [{
 	value: "image",
 	label: "An image"
 }, {
 	value: "json",
 	label: "JSON with the image in it"
-}], nn = [{
+}], rn = [{
 	value: "image/jpeg",
 	label: "JPEG"
 }, {
 	value: "image/png",
 	label: "PNG"
 }];
-function rn(e) {
-	let { Button: t, TextInput: n, NumberInput: r, TextArea: i, Select: a, Field: o, Toggle: s, Row: c, Stack: l, Text: u } = K.ui, [d, f] = G.useState(e.record), [p, h] = G.useState($t(e.record.fields)), [g, _] = G.useState($t(e.record.headers)), [v, y] = G.useState([]), [b, x] = G.useState(!1), S = (e) => f((t) => ({
+function an(e) {
+	let { Button: t, TextInput: n, NumberInput: r, TextArea: i, Select: a, Field: o, Toggle: s, Row: c, Stack: l, Text: u } = K.ui, d = K.i18n.useT(), f = (e) => e.map((e) => ({
+		value: e.value,
+		label: d(e.label)
+	})), [p, m] = G.useState(e.record), [g, _] = G.useState(en(e.record.fields)), [v, y] = G.useState(en(e.record.headers)), [b, x] = G.useState([]), [S, C] = G.useState(!1), w = (e) => m((t) => ({
 		...t,
 		...e
-	})), C = async () => {
-		let t = Qt(p), n = Qt(g), r = {
-			...d,
-			url: d.url.trim(),
+	})), T = async () => {
+		let t = $t(g, d), n = $t(v, d), r = {
+			...p,
+			url: p.url.trim(),
 			fields: t.ok ? t.pairs : {},
 			headers: n.ok ? n.pairs : {}
 		}, i = [
-			...t.ok ? [] : [`Fields: ${t.error}`],
-			...n.ok ? [] : [`Headers: ${n.error}`],
-			...m(r)
+			...t.ok ? [] : [d("Fields: {error}", { error: t.error })],
+			...n.ok ? [] : [d("Headers: {error}", { error: n.error })],
+			...h(r, d)
 		];
-		if (y(i), !i.length) {
-			x(!0);
+		if (x(i), !i.length) {
+			C(!0);
 			try {
 				await e.onSave(r);
 			} catch (e) {
-				y([e instanceof Error ? e.message : String(e)]);
+				x([e instanceof Error ? e.message : String(e)]);
 			} finally {
-				x(!1);
+				C(!1);
 			}
 		}
 	};
@@ -2117,19 +2123,19 @@ function rn(e) {
 	} }, /* @__PURE__ */ G.createElement(l, { gap: 8 }, /* @__PURE__ */ G.createElement(c, { gap: 6 }, /* @__PURE__ */ G.createElement("div", { style: {
 		flex: 1,
 		minWidth: 0
-	} }, /* @__PURE__ */ G.createElement(u, null, d.name)), /* @__PURE__ */ G.createElement(t, {
+	} }, /* @__PURE__ */ G.createElement(u, null, p.name)), /* @__PURE__ */ G.createElement(t, {
 		size: "sm",
 		variant: "primary",
-		disabled: b,
-		onClick: () => void C()
-	}, "Save"), /* @__PURE__ */ G.createElement(t, {
+		disabled: S,
+		onClick: () => void T()
+	}, d("Save")), /* @__PURE__ */ G.createElement(t, {
 		size: "sm",
 		variant: "ghost",
 		onClick: e.onClose
-	}, e.isNew ? "Discard" : "Close")), /* @__PURE__ */ G.createElement(o, { label: "Address" }, /* @__PURE__ */ G.createElement(c, { gap: 6 }, /* @__PURE__ */ G.createElement("div", { style: { width: 90 } }, /* @__PURE__ */ G.createElement(a, {
-		ariaLabel: "Method",
-		value: d.method,
-		onChange: (e) => S({ method: e === "PUT" ? "PUT" : "POST" }),
+	}, e.isNew ? d("Discard") : d("Close"))), /* @__PURE__ */ G.createElement(o, { label: d("Address") }, /* @__PURE__ */ G.createElement(c, { gap: 6 }, /* @__PURE__ */ G.createElement("div", { style: { width: 90 } }, /* @__PURE__ */ G.createElement(a, {
+		ariaLabel: d("Method"),
+		value: p.method,
+		onChange: (e) => w({ method: e === "PUT" ? "PUT" : "POST" }),
 		options: [{
 			value: "POST",
 			label: "POST"
@@ -2138,108 +2144,111 @@ function rn(e) {
 			label: "PUT"
 		}]
 	})), /* @__PURE__ */ G.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ G.createElement(n, {
-		"aria-label": "Address",
-		title: "{{name}} is filled from name=value when you send; {{filename}} is the photo's name.",
+		"aria-label": d("Address"),
+		title: d("{name} is filled from name=value when you send; {filename} is the photo's name.", {
+			name: "{{name}}",
+			filename: "{{filename}}"
+		}),
 		spellCheck: !1,
 		className: "font-code",
-		value: d.url,
-		onChange: (e) => S({ url: e })
-	})))), /* @__PURE__ */ G.createElement(o, { label: "Send the photo as" }, /* @__PURE__ */ G.createElement(a, {
-		ariaLabel: "Send the photo as",
-		value: d.send,
-		onChange: (e) => S({ send: e }),
-		options: en
-	})), d.send !== "body" && /* @__PURE__ */ G.createElement(o, { label: d.send === "multipart" ? "Image field" : "Image key" }, /* @__PURE__ */ G.createElement(n, {
-		"aria-label": "Image field",
-		title: d.send === "multipart" ? void 0 : "Dots nest: input.image",
+		value: p.url,
+		onChange: (e) => w({ url: e })
+	})))), /* @__PURE__ */ G.createElement(o, { label: d("Send the photo as") }, /* @__PURE__ */ G.createElement(a, {
+		ariaLabel: d("Send the photo as"),
+		value: p.send,
+		onChange: (e) => w({ send: e }),
+		options: f(tn)
+	})), p.send !== "body" && /* @__PURE__ */ G.createElement(o, { label: p.send === "multipart" ? d("Image field") : d("Image key") }, /* @__PURE__ */ G.createElement(n, {
+		"aria-label": d("Image field"),
+		title: p.send === "multipart" ? void 0 : d("Dots nest: input.image"),
 		spellCheck: !1,
 		className: "font-code",
-		value: d.field,
-		onChange: (e) => S({ field: e })
-	})), /* @__PURE__ */ G.createElement(c, { gap: 8 }, /* @__PURE__ */ G.createElement(o, { label: "Format" }, /* @__PURE__ */ G.createElement(a, {
-		ariaLabel: "Format",
-		value: d.format,
-		onChange: (e) => S({ format: e }),
-		options: nn
-	})), /* @__PURE__ */ G.createElement(o, { label: "Long edge (px)" }, /* @__PURE__ */ G.createElement(r, {
-		"aria-label": "Long edge",
-		title: "0 for the original size",
+		value: p.field,
+		onChange: (e) => w({ field: e })
+	})), /* @__PURE__ */ G.createElement(c, { gap: 8 }, /* @__PURE__ */ G.createElement(o, { label: d("Format") }, /* @__PURE__ */ G.createElement(a, {
+		ariaLabel: d("Format"),
+		value: p.format,
+		onChange: (e) => w({ format: e }),
+		options: rn
+	})), /* @__PURE__ */ G.createElement(o, { label: d("Long edge (px)") }, /* @__PURE__ */ G.createElement(r, {
+		"aria-label": d("Long edge"),
+		title: d("0 for the original size"),
 		min: 0,
 		max: 16384,
 		step: 256,
-		value: d.longEdge ?? 0,
-		onChange: (e) => S({ longEdge: e > 0 ? e : null })
-	})), d.format === "image/jpeg" && /* @__PURE__ */ G.createElement(o, { label: "Quality" }, /* @__PURE__ */ G.createElement(r, {
-		"aria-label": "Quality",
+		value: p.longEdge ?? 0,
+		onChange: (e) => w({ longEdge: e > 0 ? e : null })
+	})), p.format === "image/jpeg" && /* @__PURE__ */ G.createElement(o, { label: d("Quality") }, /* @__PURE__ */ G.createElement(r, {
+		"aria-label": d("Quality"),
 		min: .1,
 		max: 1,
 		step: .01,
-		value: d.quality,
-		onChange: (e) => S({ quality: e })
-	}))), /* @__PURE__ */ G.createElement(o, { label: d.send === "multipart" ? "Other form fields" : d.send === "body" ? "Other fields (unused)" : "Other JSON keys" }, /* @__PURE__ */ G.createElement(i, {
+		value: p.quality,
+		onChange: (e) => w({ quality: e })
+	}))), /* @__PURE__ */ G.createElement(o, { label: p.send === "multipart" ? d("Other form fields") : p.send === "body" ? d("Other fields (unused)") : d("Other JSON keys") }, /* @__PURE__ */ G.createElement(i, {
 		mono: !0,
-		"aria-label": "Other fields",
-		title: "One name: value a line.",
+		"aria-label": d("Other fields"),
+		title: d("One name: value a line."),
 		rows: 3,
-		value: p,
-		onChange: h
-	})), /* @__PURE__ */ G.createElement(o, { label: "Key" }, /* @__PURE__ */ G.createElement(l, { gap: 6 }, /* @__PURE__ */ G.createElement(s, {
-		label: "Send a key",
-		checked: d.auth !== null,
-		onChange: (e) => S({ auth: e ? {
+		value: g,
+		onChange: _
+	})), /* @__PURE__ */ G.createElement(o, { label: d("Key") }, /* @__PURE__ */ G.createElement(l, { gap: 6 }, /* @__PURE__ */ G.createElement(s, {
+		label: d("Send a key"),
+		checked: p.auth !== null,
+		onChange: (e) => w({ auth: e ? {
 			header: "Authorization",
 			prefix: "Bearer "
 		} : null })
-	}), d.auth && /* @__PURE__ */ G.createElement(c, { gap: 6 }, /* @__PURE__ */ G.createElement(n, {
-		"aria-label": "Key header",
-		title: `Set the key itself with: api key ${d.slug}`,
+	}), p.auth && /* @__PURE__ */ G.createElement(c, { gap: 6 }, /* @__PURE__ */ G.createElement(n, {
+		"aria-label": d("Key header"),
+		title: d("Set the key itself with: api key {slug}", { slug: p.slug }),
 		spellCheck: !1,
 		className: "font-code",
-		value: d.auth.header,
-		onChange: (e) => S({ auth: {
-			...d.auth,
+		value: p.auth.header,
+		onChange: (e) => w({ auth: {
+			...p.auth,
 			header: e
 		} })
 	}), /* @__PURE__ */ G.createElement(n, {
-		"aria-label": "Key prefix",
-		title: `Set the key itself with: api key ${d.slug}`,
+		"aria-label": d("Key prefix"),
+		title: d("Set the key itself with: api key {slug}", { slug: p.slug }),
 		spellCheck: !1,
 		className: "font-code",
-		value: d.auth.prefix,
-		onChange: (e) => S({ auth: {
-			...d.auth,
+		value: p.auth.prefix,
+		onChange: (e) => w({ auth: {
+			...p.auth,
 			prefix: e
 		} })
-	})))), /* @__PURE__ */ G.createElement(o, { label: "Other headers" }, /* @__PURE__ */ G.createElement(i, {
+	})))), /* @__PURE__ */ G.createElement(o, { label: d("Other headers") }, /* @__PURE__ */ G.createElement(i, {
 		mono: !0,
-		"aria-label": "Other headers",
-		title: "One name: value a line.",
+		"aria-label": d("Other headers"),
+		title: d("One name: value a line."),
 		rows: 2,
-		value: g,
-		onChange: _
-	})), /* @__PURE__ */ G.createElement(o, { label: "The answer is" }, /* @__PURE__ */ G.createElement(a, {
-		ariaLabel: "The answer is",
-		value: d.reply,
-		onChange: (e) => S({ reply: e }),
-		options: tn
-	})), d.reply === "json" && /* @__PURE__ */ G.createElement(o, { label: "Image in the JSON" }, /* @__PURE__ */ G.createElement(n, {
-		"aria-label": "Image path",
-		title: "Dot path to base64, a data URL or an image address: output.0.url",
+		value: v,
+		onChange: y
+	})), /* @__PURE__ */ G.createElement(o, { label: d("The answer is") }, /* @__PURE__ */ G.createElement(a, {
+		ariaLabel: d("The answer is"),
+		value: p.reply,
+		onChange: (e) => w({ reply: e }),
+		options: f(nn)
+	})), p.reply === "json" && /* @__PURE__ */ G.createElement(o, { label: d("Image in the JSON") }, /* @__PURE__ */ G.createElement(n, {
+		"aria-label": d("Image path"),
+		title: d("Dot path to base64, a data URL or an image address: output.0.url"),
 		spellCheck: !1,
 		className: "font-code",
-		value: d.path,
-		onChange: (e) => S({ path: e })
-	})), v.length > 0 && /* @__PURE__ */ G.createElement("div", { role: "status" }, v.map((e) => /* @__PURE__ */ G.createElement("div", { key: e }, /* @__PURE__ */ G.createElement(u, {
+		value: p.path,
+		onChange: (e) => w({ path: e })
+	})), b.length > 0 && /* @__PURE__ */ G.createElement("div", { role: "status" }, b.map((e) => /* @__PURE__ */ G.createElement("div", { key: e }, /* @__PURE__ */ G.createElement(u, {
 		selectable: !0,
 		tone: "danger"
 	}, e))))));
 }
 //#endregion
 //#region src/TerminalPanel.tsx
-function an(e) {
+function on(e) {
 	return function() {
 		let t = G.useSyncExternalStore(e.editing.subscribe, e.editing.get), n = () => e.editing.set(null);
-		return t?.kind === "effect" ? /* @__PURE__ */ G.createElement(Zt, {
+		return t?.kind === "effect" ? /* @__PURE__ */ G.createElement(Qt, {
 			key: t.record.slug,
 			record: t.record,
 			isNew: t.isNew,
@@ -2248,7 +2257,7 @@ function an(e) {
 				e.saveEffect(r, t.isNew), n();
 			},
 			onClose: n
-		}) : t?.kind === "endpoint" ? /* @__PURE__ */ G.createElement(rn, {
+		}) : t?.kind === "endpoint" ? /* @__PURE__ */ G.createElement(an, {
 			key: t.record.slug,
 			record: t.record,
 			isNew: t.isNew,
@@ -2256,16 +2265,16 @@ function an(e) {
 				await e.saveEndpoint(r, t.isNew), n();
 			},
 			onClose: n
-		}) : /* @__PURE__ */ G.createElement(on, { deps: e });
+		}) : /* @__PURE__ */ G.createElement(sn, { deps: e });
 	};
 }
-function on({ deps: e }) {
-	let { terminal: t } = e, n = G.useSyncExternalStore(t.subscribe, t.getSnapshot), r = G.useSyncExternalStore(e.focus.subscribe, e.focus.get), [i, a] = G.useState(""), [o, s] = G.useState(0), [c, l] = G.useState(!1), [u, d] = G.useState(0), f = G.useRef(null), p = G.useRef(null), m = G.useRef(!0), h = G.useRef(null), g = K.ui.tokens, _ = G.useMemo(() => c && !n.prompt ? e.suggest(i, o) : null, [
+function sn({ deps: e }) {
+	let { terminal: t } = e, n = G.useSyncExternalStore(t.subscribe, t.getSnapshot), r = G.useSyncExternalStore(e.focus.subscribe, e.focus.get), [i, a] = G.useState(""), [o, s] = G.useState(0), [c, l] = G.useState(!1), [u, d] = G.useState(0), f = G.useRef(null), p = G.useRef(null), m = G.useRef(!0), h = G.useRef(null), g = K.ui.tokens, _ = K.i18n.useT(), v = G.useMemo(() => c && !n.prompt ? e.suggest(i, o) : null, [
 		c,
 		n.prompt,
 		i,
 		o
-	]), v = _?.items ?? [], y = v.length > 0;
+	]), y = v?.items ?? [], b = y.length > 0;
 	G.useEffect(() => {
 		f.current?.focus();
 	}, [r]), G.useLayoutEffect(() => {
@@ -2283,51 +2292,51 @@ function on({ deps: e }) {
 	}, [n.lines]), G.useLayoutEffect(() => {
 		h.current !== null && f.current && (f.current.setSelectionRange(h.current, h.current), h.current = null);
 	});
-	let b = (e, t, n) => {
+	let x = (e, t, n) => {
 		a(e), s(t), d(0), l(n);
-	}, x = (e) => {
-		if (!_ || !v[e]) return;
-		let t = Oe(i, _, v[e]);
-		h.current = t.cursor, b(t.text, t.cursor, !0);
-	}, S = {
+	}, S = (e) => {
+		if (!v || !y[e]) return;
+		let t = ke(i, v, y[e]);
+		h.current = t.cursor, x(t.text, t.cursor, !0);
+	}, C = {
 		input: g.textSecondary,
 		output: g.textPrimary,
 		error: g.danger,
 		info: g.textMuted
-	}, C = (r) => {
+	}, w = (r) => {
 		let a = r.ctrlKey || r.metaKey;
-		if (y && (r.key === "ArrowDown" || r.key === "ArrowUp")) {
+		if (b && (r.key === "ArrowDown" || r.key === "ArrowUp")) {
 			r.preventDefault();
 			let e = r.key === "ArrowDown" ? 1 : -1;
-			d((t) => (t + e + v.length) % v.length);
-		} else if (y && r.key === "Escape") r.preventDefault(), r.stopPropagation(), l(!1);
+			d((t) => (t + e + y.length) % y.length);
+		} else if (b && r.key === "Escape") r.preventDefault(), r.stopPropagation(), l(!1);
 		else if (r.key === "Tab" && !r.shiftKey) {
 			if (r.preventDefault(), n.prompt) return;
-			if (y) x(u);
+			if (b) S(u);
 			else {
 				let t = r.currentTarget.selectionStart ?? i.length, n = e.suggest(i, t);
 				if (n.items.length === 1) {
-					let e = Oe(i, n, n.items[0]);
-					h.current = e.cursor, b(e.text, e.cursor, !0);
+					let e = ke(i, n, n.items[0]);
+					h.current = e.cursor, x(e.text, e.cursor, !0);
 				} else s(t), d(0), l(!0);
 			}
 		} else if (r.key === "Enter") {
 			r.preventDefault();
 			let e = i;
-			b("", 0, !1), t.submit(e);
+			x("", 0, !1), t.submit(e);
 		} else if (r.key === "ArrowUp" || r.key === "ArrowDown") {
 			if (n.prompt) return;
 			r.preventDefault();
 			let e = t.historyStep(r.key === "ArrowUp" ? -1 : 1, i);
-			h.current = e.length, b(e, e.length, !1);
+			h.current = e.length, x(e, e.length, !1);
 		} else if (a && !r.shiftKey && !r.altKey && r.key === " ") r.preventDefault(), s(r.currentTarget.selectionStart ?? i.length), l(!0);
 		else if (a && !r.shiftKey && !r.altKey && r.key.toLowerCase() === "l") r.preventDefault(), t.clear();
 		else if (a && !r.shiftKey && !r.altKey && r.key.toLowerCase() === "c") {
 			let e = r.currentTarget;
 			if (e.selectionStart !== e.selectionEnd || window.getSelection()?.toString()) return;
-			r.preventDefault(), n.busy || n.prompt ? t.cancel() : i && (t.write("input", `${i}^C`), b("", 0, !1));
+			r.preventDefault(), n.busy || n.prompt ? t.cancel() : i && (t.write("input", `${i}^C`), x("", 0, !1));
 		}
-	}, w = "terminal-suggestions";
+	}, T = "terminal-suggestions";
 	return /* @__PURE__ */ G.createElement("div", {
 		style: {
 			display: "flex",
@@ -2354,10 +2363,10 @@ function on({ deps: e }) {
 			padding: "4px 8px",
 			userSelect: "text"
 		}
-	}, n.lines.length === 0 && /* @__PURE__ */ G.createElement("div", { style: { color: g.textMuted } }, "Terminal. Type help for the commands; Tab takes a suggestion."), n.lines.map((e) => /* @__PURE__ */ G.createElement("div", {
+	}, n.lines.length === 0 && /* @__PURE__ */ G.createElement("div", { style: { color: g.textMuted } }, _("Terminal. Type help for the commands; Tab takes a suggestion.")), n.lines.map((e) => /* @__PURE__ */ G.createElement("div", {
 		key: e.id,
 		style: {
-			color: S[e.kind],
+			color: C[e.kind],
 			whiteSpace: "pre-wrap",
 			wordBreak: "break-word",
 			minHeight: "1.4em"
@@ -2369,29 +2378,29 @@ function on({ deps: e }) {
 		gap: 6,
 		padding: "3px 8px",
 		borderTop: `1px solid ${g.borderSubtle}`
-	} }, y && /* @__PURE__ */ G.createElement(jt, {
-		id: w,
-		items: v,
+	} }, b && /* @__PURE__ */ G.createElement(Mt, {
+		id: T,
+		items: y,
 		selected: u,
 		side: "above",
-		onPick: x
+		onPick: S
 	}), /* @__PURE__ */ G.createElement("span", { style: { color: n.busy && !n.prompt ? g.textMuted : g.accent } }, n.prompt ? n.prompt.label : "›"), /* @__PURE__ */ G.createElement("input", {
 		ref: f,
-		"aria-label": n.prompt ? n.prompt.label : "Command",
+		"aria-label": n.prompt ? n.prompt.label : _("Command"),
 		role: "combobox",
-		"aria-expanded": y,
-		"aria-controls": y ? w : void 0,
-		"aria-activedescendant": y ? `${w}-${u}` : void 0,
+		"aria-expanded": b,
+		"aria-controls": b ? T : void 0,
+		"aria-activedescendant": b ? `${T}-${u}` : void 0,
 		"aria-autocomplete": "list",
 		type: n.prompt ? "password" : "text",
 		autoComplete: "off",
 		spellCheck: !1,
 		value: i,
-		placeholder: n.busy && !n.prompt ? "Running… Ctrl+C stops it" : "",
-		onChange: (e) => b(e.target.value, e.target.selectionStart ?? e.target.value.length, e.target.value.trim() !== ""),
+		placeholder: n.busy && !n.prompt ? _("Running… Ctrl+C stops it") : "",
+		onChange: (e) => x(e.target.value, e.target.selectionStart ?? e.target.value.length, e.target.value.trim() !== ""),
 		onSelect: (e) => s(e.currentTarget.selectionStart ?? i.length),
 		onBlur: () => l(!1),
-		onKeyDown: C,
+		onKeyDown: w,
 		style: {
 			flex: 1,
 			minWidth: 0,
@@ -2406,29 +2415,29 @@ function on({ deps: e }) {
 }
 //#endregion
 //#region src/index.tsx
-var sn = {
+var cn = {
 	direction: "bottom",
 	height: 240
 }, $ = null;
-function cn(e, t = un()) {
-	He(e);
-	let n = new H(null), r = new H(0), i = new H([]), a = new Be({
+function ln(e, t = dn()) {
+	Ue(e);
+	let n = new H(null), r = new H(0), i = new H([]), a = new Ve({
 		register: (t) => e.registerProcessingStage(t),
 		unregister: (t) => e.unregisterProcessingStage(t)
 	}), o = [], s = (e) => void o.push(e), c = /* @__PURE__ */ new Set(), l = () => {
 		let t = X(e.settings), n = a.sync(t);
 		for (let e of n) c.has(e) || s(e);
 		c = new Set(n), i.set(t);
-	}, u = kt(e, a, (e) => n.set(e), l), d = e.settings.get(Ct, []), f = ye(u), p = [
+	}, u = At(e, a, (e) => n.set(e), l), d = e.settings.get(wt, []), f = be(u), p = [
 		...Object.keys(f),
 		"help",
 		"clear"
 	], m = () => ({
-		...Je(e.commands, u.targets, p),
+		...Ye(e.commands, u.targets, p),
 		...f
-	}), h = new Ce(m, {
+	}), h = new we(m, {
 		history: Array.isArray(d) ? d.filter((e) => typeof e == "string") : [],
-		saveHistory: (t) => e.settings.set(Ct, t)
+		saveHistory: (t) => e.settings.set(wt, t)
 	});
 	s = (e) => h.write("error", e), l();
 	for (let e of o) s(e);
@@ -2437,24 +2446,24 @@ function cn(e, t = un()) {
 	}), e.registerPanel({
 		id: N,
 		title: "Terminal",
-		component: an({
+		component: on({
 			terminal: h,
 			editing: n,
 			focus: r,
 			compile: t,
 			saveEffect: (t, n) => {
 				let r = X(e.settings);
-				Qe(e.settings, n ? [...r, t] : r.map((e) => e.slug === t.slug ? t : e)), l();
+				$e(e.settings, n ? [...r, t] : r.map((e) => e.slug === t.slug ? t : e)), l();
 				let i = n ? t.kind === "glsl" ? ` Turn it on with: fx apply ${t.slug}` : ` Run it with: run ${t.slug}` : "";
 				h.write("info", `Saved ${t.name}.${i}`);
 			},
 			saveEndpoint: async (t, n) => {
 				let r = new URL(t.url).origin;
-				if (!r.includes("{{") && !await e.network.requestAccess(t.url)) throw Error(`Safelight isn't allowed to reach ${r}; the endpoint wasn't saved.`);
-				let i = rt(e.settings);
-				it(e.settings, n ? [...i, t] : i.map((e) => e.slug === t.slug ? t : e)), h.write("info", `Saved ${t.name}.${t.auth ? ` Set its key with: api key ${t.slug}` : ""}`);
+				if (!r.includes("{{") && !await e.network.requestAccess(t.url)) throw Error(e.i18n.t("Safelight isn't allowed to reach {origin}; the endpoint wasn't saved.", { origin: r }));
+				let i = it(e.settings);
+				at(e.settings, n ? [...i, t] : i.map((e) => e.slug === t.slug ? t : e)), h.write("info", `Saved ${t.name}.${t.auth ? ` Set its key with: api key ${t.slug}` : ""}`);
 			},
-			suggest: (e, t) => De(e, t, {
+			suggest: (e, t) => Oe(e, t, {
 				commands: m,
 				effects: u.effects,
 				endpoints: u.endpoints,
@@ -2465,17 +2474,17 @@ function cn(e, t = un()) {
 		fill: !0
 	}), e.registerPanel({
 		id: P,
-		title: Ue,
-		component: Ge(i, (e) => a.has(e))
+		title: q,
+		component: Ke(i, (e) => a.has(e))
 	}), e.registerKeybinding({
-		id: oe,
+		id: se,
 		label: "Toggle Terminal",
 		category: "General",
-		defaultCombo: se,
+		defaultCombo: ce,
 		handler: () => {
-			e.dock.togglePanel(N, sn), e.dock.isPanelOpen("terminal.panel") && r.set(r.get() + 1);
+			e.dock.togglePanel(N, cn), e.dock.isPanelOpen("terminal.panel") && r.set(r.get() + 1);
 		}
-	}), e.registerSettings(Dt), {
+	}), e.registerSettings(Ot), {
 		terminal: h,
 		editing: n,
 		effects: i,
@@ -2483,14 +2492,14 @@ function cn(e, t = un()) {
 		focus: r
 	};
 }
-function ln() {
+function un() {
 	$?.(), $ = null;
 }
-function un() {
+function dn() {
 	let e;
 	return () => {
 		if (e === void 0) try {
-			e = pe();
+			e = me();
 		} catch {
 			e = null;
 		}
@@ -2498,6 +2507,6 @@ function un() {
 	};
 }
 //#endregion
-export { P as EFFECTS_PANEL_ID, N as PANEL_ID, sn as TERMINAL_PLACEMENT, oe as TOGGLE_ACTION, cn as activate, ln as deactivate };
+export { P as EFFECTS_PANEL_ID, N as PANEL_ID, cn as TERMINAL_PLACEMENT, se as TOGGLE_ACTION, ln as activate, un as deactivate };
 
 //# sourceMappingURL=index.js.map

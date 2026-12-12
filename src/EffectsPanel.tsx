@@ -22,8 +22,9 @@ export function makeEffectsPanel(effects: Observable<EffectRecord[]>, isLive: (s
     const live = all.filter((e) => e.kind === "glsl" && isLive(e.slug));
     const { Panel } = api.components;
     const { Stack, Text } = api.ui;
+    const t = api.i18n.useT();
     return (
-      <Panel title={EFFECTS_PANEL_TITLE}>
+      <Panel id={EFFECTS_PANEL_TITLE} title={t(EFFECTS_PANEL_TITLE)}>
         {live.length ? (
           <Stack gap={4}>
             {live.map((effect) => (
@@ -31,8 +32,8 @@ export function makeEffectsPanel(effects: Observable<EffectRecord[]>, isLive: (s
             ))}
           </Stack>
         ) : (
-          <Text tone="muted" title="Open the Terminal and type fx new <name>">
-            No live effects
+          <Text tone="muted" title={t("Open the Terminal and type fx new <name>")}>
+            {t("No live effects")}
           </Text>
         )}
       </Panel>
@@ -43,16 +44,18 @@ export function makeEffectsPanel(effects: Observable<EffectRecord[]>, isLive: (s
 function EffectControls({ effect, scope }: { effect: EffectRecord; scope: ParamScope }) {
   const { Slider } = api.components;
   const { Section, NumberInput, Toggle, Row, Stack, Text } = api.ui;
+  const t = api.i18n.useT();
   const header = parseHeader(effect.source, "glsl");
   const stage = fxStageId(effect.slug);
   const key = (k: string) => `${stage}.${k}`;
+  // Undo's step names are stored with the edit, so they stay English.
   const commit = () => scope.commit(`Terminal: ${effect.name}`);
   const params: ParamDecl[] = header.ok ? header.params : [];
   return (
     <Section title={effect.name}>
       <Stack gap={2}>
         <Slider
-          label="Amount"
+          label={t("Amount")}
           value={snapTo(Number(scope.getParam(key(AMOUNT)) ?? 0), 0.01)}
           min={0}
           max={1}
