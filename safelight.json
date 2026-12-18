@@ -1,7 +1,7 @@
 {
   "id": "terminal",
   "name": "Terminal",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "A console under the main view (Ctrl+`) for scripted effects, live GLSL and JavaScript, and for sending photos to imaging APIs you set up yourself.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",

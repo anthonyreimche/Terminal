@@ -1,6 +1,7 @@
 // The entry point: the Terminal panel and its Ctrl+` shortcut, the Script
 // Effects panel, the live GLSL effects as stages, and the settings.
 
+import { exposeWhileDevtools, type AutomationTarget } from "./automation";
 import { createCommands, type EditTarget } from "./commands";
 import { Observable } from "./console/observable";
 import { suggestLine } from "./console/suggest";
@@ -30,7 +31,12 @@ export interface Activated {
   focus: Observable<number>;
 }
 
+declare global {
+  interface Window extends AutomationTarget {}
+}
+
 let stopListening: (() => void) | null = null;
+let stopAutomation: (() => void) | null = null;
 
 export function activate(api: SafelightAPI, compiler: () => Compile | null = lazyCompiler()): Activated {
   initRuntime(api);
@@ -133,12 +139,16 @@ export function activate(api: SafelightAPI, compiler: () => Compile | null = laz
   });
 
   api.registerSettings(settingsContribution);
+  stopAutomation?.();
+  stopAutomation = exposeWhileDevtools(api.commands, terminal, window);
   return { terminal, editing, effects, live, focus };
 }
 
 export function deactivate(): void {
   stopListening?.();
   stopListening = null;
+  stopAutomation?.();
+  stopAutomation = null;
 }
 
 function lazyCompiler(): () => Compile | null {

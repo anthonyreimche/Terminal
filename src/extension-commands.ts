@@ -14,7 +14,7 @@ export async function runExtensionCommand(
   photos: CatalogPhoto[],
   ctx: CommandContext,
 ): Promise<void> {
-  await commands.run(name, {
+  const { result } = await commands.run(name, {
     words,
     photos,
     signal: ctx.signal,
@@ -23,6 +23,7 @@ export async function runExtensionCommand(
     warn: ctx.error,
     progress: ctx.progress,
   });
+  if (result !== undefined) ctx.result(result);
 }
 
 export function extensionCommands(commands: ExtensionCommands, targets: () => CatalogPhoto[], reserved: readonly string[]): CommandTable {

@@ -27,6 +27,10 @@ Type `help` for the list, or `help <command>` for one. As you type, a list shows
 | `api key <name>` | Enter the service's key; it is kept by your system's keychain |
 | `api send <name> [placeholder=value …]` | Send the photos; each answer is a new photo |
 
+## Automation
+
+From 1.3.0, while the Developer Tools extension is on, the Terminal puts `window.safelightTerminal.run(line)` on the main window, so a program driving the app over the Chrome DevTools protocol (a test rig) can type a line and read the answer: `{ ok, text, json, error, ms }`. `text` is the output and notes, `json` the structured result a command gave (an extension's command, such as `dev health`), `error` the error and warning lines, and `ok` is false when the command failed or doesn't exist. The line shows in the console as if typed. With Developer Tools off, nothing is put on the window.
+
 ## Effects
 
 An effect starts with `// @` lines that declare its sliders:

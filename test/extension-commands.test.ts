@@ -61,6 +61,12 @@ describe("extensionCommands", () => {
     expect(Object.keys(extensionCommands({ list: () => [GMIC, fx], run: vi.fn() }, () => [], ["fx"]))).toEqual(["gmic"]);
   });
 
+  it("hands the command's structured result to the console", async () => {
+    const { t, run } = rig();
+    run.mockResolvedValueOnce({ result: { frames: 3 }, saved: [] });
+    expect((await t.run("gmic blur 3")).json).toEqual({ frames: 3 });
+  });
+
   it("shows the command's error", async () => {
     const { t, run, out } = rig();
     run.mockRejectedValueOnce(new Error("G'MIC isn't set up."));

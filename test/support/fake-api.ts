@@ -12,6 +12,7 @@ import type {
   ProcessingStageContribution,
   SafelightAPI,
   SettingsContribution,
+  RegisteredCommand,
   SliderProps,
   TextProps,
 } from "../../src/safelight";
@@ -35,6 +36,8 @@ export interface Rig {
   access: string[];
   /** Every key the extension asked api.i18n for, in any language. */
   asked: Set<string>;
+  /** Set what api.commands.list() gives; its subscribers hear it. */
+  setCommands(list: RegisteredCommand[]): void;
 }
 
 type Props = { children?: React.ReactNode } & Record<string, unknown>;
@@ -59,6 +62,8 @@ export function fakeApi(
   const settings = new Map<string, unknown>(Object.entries(initial));
   const listeners = new Set<(key: string, value: unknown) => void>();
   const bagListeners = new Set<() => void>();
+  let commandList: RegisteredCommand[] = [];
+  const commandListeners = new Set<() => void>();
   const setSetting = (key: string, value: unknown) => {
     settings.set(key, value);
     for (const l of listeners) l(key, value);
@@ -78,6 +83,10 @@ export function fakeApi(
     sliders: [],
     access: [],
     asked,
+    setCommands: (list) => {
+      commandList = list;
+      for (const l of [...commandListeners]) l();
+    },
   };
 
   function useParamScope(): ParamScope {
@@ -175,7 +184,11 @@ export function fakeApi(
       isPanelOpen: (id: string) => rig.open.has(id),
     },
     commands: {
-      list: () => [],
+      list: () => commandList,
+      subscribe: (cb: () => void) => {
+        commandListeners.add(cb);
+        return () => void commandListeners.delete(cb);
+      },
       run: async () => ({ result: null, saved: [] }),
     },
     network: {

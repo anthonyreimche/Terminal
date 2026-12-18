@@ -339,6 +339,21 @@ describe("suggestions", () => {
   });
 });
 
+describe("automation", () => {
+  const DEV = { name: "dev", summary: "", usage: [], examples: [], subcommands: [], extensionId: "safelight.devtools" };
+
+  it("puts the console's run on the window while Developer Tools is on, and takes it away on deactivate", async () => {
+    const { rig } = start();
+    expect("safelightTerminal" in window).toBe(false);
+    rig.setCommands([DEV]);
+    const outcome = await window.safelightTerminal?.run("help fx");
+    expect(outcome).toMatchObject({ ok: true, error: null });
+    expect(outcome?.text).toContain("fx ");
+    deactivate();
+    expect("safelightTerminal" in window).toBe(false);
+  });
+});
+
 describe("the Script Effects panel", () => {
   it("says there are none, with how to make one in its tooltip", () => {
     const { panel } = start();

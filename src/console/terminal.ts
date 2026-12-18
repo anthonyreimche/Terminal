@@ -27,7 +27,22 @@ export interface CommandContext {
   progress(text: string): ProgressLine;
   /** Ask for a value with the prompt masked; null when cancelled. */
   askSecret(label: string): Promise<string | null>;
+  /** A structured result for a caller of `run`; the last call wins. */
+  result(value: unknown): void;
   signal: AbortSignal;
+}
+
+/** What `run` answers: the line's output as text, its result, and whether it
+ *  worked (nothing threw, the command was there). */
+export interface RunOutcome {
+  ok: boolean;
+  /** Output and note lines, one per line. */
+  text: string;
+  /** The command's structured result, or null for none. */
+  json: unknown;
+  /** Error and warning lines, or null for none. */
+  error: string | null;
+  ms: number;
 }
 
 export interface Command {
@@ -113,45 +128,69 @@ export class Terminal {
   }
 
   async submit(line: string): Promise<void> {
+    await this.run(line);
+  }
+
+  /** Run `line` as if typed, and answer with what it printed. */
+  async run(line: string): Promise<RunOutcome> {
+    const started = performance.now();
+    const firstId = this.nextId;
+    const reply: { json: unknown } = { json: null };
+    const ok = await this.execute(line, reply);
+    const lines = this.snapshot.lines.filter((l) => l.id >= firstId && l.kind !== "input");
+    const text = (kinds: readonly LineKind[]) =>
+      lines
+        .filter((l) => kinds.includes(l.kind))
+        .map((l) => l.text)
+        .join("\n");
+    return { ok, text: text(["output", "info"]), json: reply.json, error: text(["error"]) || null, ms: performance.now() - started };
+  }
+
+  private async execute(line: string, reply: { json: unknown }): Promise<boolean> {
     if (this.secret) {
       const answer = this.secret;
       this.secret = null;
       this.push("info", `${this.snapshot.prompt?.label ?? ""} ${"•".repeat(Math.min(6, line.length))}`);
       this.set({ prompt: null });
       answer(line);
-      return;
+      return true;
     }
-    if (!line.trim()) return;
+    if (!line.trim()) return true;
     this.push("input", line);
     this.remember(line);
     if (this.job) {
       this.push("error", "Wait for the running command, or press Ctrl+C to stop it.");
-      return;
+      return false;
     }
     let words: string[];
     try {
       words = tokenize(line);
     } catch (e) {
       this.push("error", (e as Error).message);
-      return;
+      return false;
     }
     const [name, ...rest] = words;
     if (name === "help") return this.help(rest[0]);
-    if (name === "clear") return this.clear();
+    if (name === "clear") {
+      this.clear();
+      return true;
+    }
     const table = tableOf(this.commands);
     const command = Object.hasOwn(table, name) ? table[name] : undefined;
     if (!command) {
       this.push("error", `Unknown command "${name}". Type help for the list.`);
-      return;
+      return false;
     }
     const job = new AbortController();
     this.job = job;
     this.set({ busy: true });
     try {
-      await command.run(this.context(job.signal), rest);
+      await command.run(this.context(job.signal, reply), rest);
+      return true;
     } catch (e) {
       if (job.signal.aborted) this.push("info", "Stopped.");
       else this.write("error", e instanceof Error ? e.message : String(e));
+      return false;
     } finally {
       this.job = null;
       this.set({ busy: false, prompt: null });
@@ -171,9 +210,12 @@ export class Terminal {
     this.job?.abort();
   }
 
-  private context(signal: AbortSignal): CommandContext {
+  private context(signal: AbortSignal, reply: { json: unknown }): CommandContext {
     return {
       signal,
+      result: (value) => {
+        reply.json = value;
+      },
       print: (text) => this.write("output", text),
       error: (text) => this.write("error", text),
       info: (text) => this.write("info", text),
@@ -194,17 +236,17 @@ export class Terminal {
     };
   }
 
-  private help(name: string | undefined): void {
+  private help(name: string | undefined): boolean {
     const table = tableOf(this.commands);
     if (name) {
       const command = Object.hasOwn(table, name) ? table[name] : undefined;
       if (!command) {
         this.push("error", `Unknown command "${name}".`);
-        return;
+        return false;
       }
       this.push("output", command.usage);
       if (command.summary) this.push("output", command.summary);
-      return;
+      return true;
     }
     const rows: [string, string][] = [
       ...Object.entries(table).map(([n, c]): [string, string] => [n, c.summary]),
@@ -213,6 +255,7 @@ export class Terminal {
     ];
     const width = Math.max(...rows.map(([n]) => n.length));
     for (const [n, summary] of rows) this.push("output", `  ${n.padEnd(width)}  ${summary}`);
+    return true;
   }
 
   private remember(line: string): void {
