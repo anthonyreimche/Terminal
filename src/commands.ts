@@ -41,6 +41,10 @@ export interface Services {
   develop: {
     keys(): DevelopKey[];
     get(key: string): unknown;
+    /** A value whose control shows it in other units than the photo stores:
+     *  the stored number, which get and set use, and what the panel shows. Null
+     *  for a value shown as it is stored. */
+    shown(key: string): { stored: number; shown: string } | null;
     /** Write a value live; false when the key isn't one get/set know. */
     set(key: string, value: number | boolean): boolean;
     commit(label: string): Promise<void>;
@@ -137,19 +141,23 @@ export function createCommands(services: Services): CommandTable {
 
     params: {
       summary: "the develop values get and set know",
-      usage: "params [filter]",
+      usage:
+        "params [filter]\nWhere a panel shows a value in other units, the line gives both: (stored 10, the panel shows 9). get and set use the stored number.",
       run(ctx, words) {
         const filter = (words[0] ?? "").toLowerCase();
         const keys = services.develop.keys().filter((k) => !filter || k.key.toLowerCase().includes(filter) || k.label.toLowerCase().includes(filter));
         if (!keys.length) return ctx.info("No values match.");
         const width = Math.max(...keys.map((k) => k.key.length));
-        for (const k of keys) ctx.print(`${k.key.padEnd(width)}  ${k.label}`);
+        for (const k of keys) {
+          const both = services.develop.shown(k.key);
+          ctx.print(`${k.key.padEnd(width)}  ${k.label}${both ? ` (stored ${both.stored}, the panel shows ${both.shown})` : ""}`);
+        }
       },
     },
 
     get: {
       summary: "read a develop value of the open photo",
-      usage: "get <key>",
+      usage: "get <key>\nPrints the stored number. Type params to see where a panel shows another.",
       run(ctx, words) {
         const [key] = words;
         if (!key) usage("get <key>");
@@ -161,7 +169,7 @@ export function createCommands(services: Services): CommandTable {
 
     set: {
       summary: "change a develop value of the open photo (one undo step)",
-      usage: "set <key> <value> [<key> <value> …]",
+      usage: "set <key> <value> [<key> <value> …]\nGive the stored number. Type params to see where a panel shows another.",
       async run(ctx, words) {
         if (words.length < 2 || words.length % 2) usage("set <key> <value> [<key> <value> …]");
         needOpenPhoto(services);

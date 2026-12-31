@@ -14,7 +14,7 @@ const photo = (id: string, filename = `${id}.NEF`) => ({ id, filename, folder: "
 function rig(opts: { effects?: EffectRecord[]; endpoints?: Endpoint[]; targets?: CatalogPhoto[]; open?: CatalogPhoto | null; allowed?: boolean; gmic?: boolean } = {}) {
   let effects = opts.effects ?? [];
   let endpoints = opts.endpoints ?? [];
-  const bag: Record<string, unknown> = { exposure: 0, "x.stage.k": false };
+  const bag: Record<string, unknown> = { exposure: 0, "x.stage.k": false, "zones.lab.size": 10 };
   const edits: EditTarget[] = [];
   const commits: string[] = [];
   const imports: { photo: string; slug: string; ext: string; type: string }[] = [];
@@ -35,7 +35,9 @@ function rig(opts: { effects?: EffectRecord[]; endpoints?: Endpoint[]; targets?:
       keys: () => [
         { key: "exposure", label: "Exposure", kind: "number" },
         { key: "x.stage.k", label: "K", kind: "boolean" },
+        { key: "zones.lab.size", label: "Zones: zones", kind: "number" },
       ],
+      shown: (k) => (k === "zones.lab.size" ? { stored: Number(bag[k]), shown: String(Number(bag[k]) - 1) } : null),
       get: (k) => bag[k],
       set: (k, v) => ((bag[k] = v), true),
       commit: async (label) => void commits.push(label),
@@ -172,6 +174,32 @@ describe("set and get", () => {
     const r = rig();
     await r.t.submit("get exposure");
     expect(r.out()).toEqual(["output:0"]);
+  });
+});
+
+describe("a value the panel shows in other units", () => {
+  it("lists the stored number and the panel's, and leaves every other line as it was", async () => {
+    const r = rig();
+    await r.t.submit("params");
+    expect(r.out()).toEqual([
+      "output:exposure        Exposure",
+      "output:x.stage.k       K",
+      "output:zones.lab.size  Zones: zones (stored 10, the panel shows 9)",
+    ]);
+  });
+
+  it("is read and set by its stored number, and prints that alone", async () => {
+    const r = rig();
+    await r.t.submit("get zones.lab.size");
+    await r.t.submit("set zones.lab.size 9");
+    expect(r.bag["zones.lab.size"]).toBe(9);
+    expect(r.out()).toEqual(["output:10", "output:zones.lab.size = 9"]);
+  });
+
+  it.each(["params", "get", "set"])("help %s says get and set use the stored number", async (name) => {
+    const r = rig();
+    await r.t.submit(`help ${name}`);
+    expect(r.out().join("\n")).toMatch(/stored number/);
   });
 });
 

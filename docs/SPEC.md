@@ -47,7 +47,7 @@ words are named arguments.
 | `clear` | clears the scrollback |
 | `photos` | the target photos: the open photo in Develop; the Library selection, else the active photo, elsewhere |
 | `get <key>` / `set <key> <value>` | read/write a develop value on the open photo: a top-level numeric/boolean `DevelopParams` field, a nested scalar from `develop.adjustments`, or a qualified extension param (`api.params`). `set` commits one undo step "Terminal" |
-| `params [filter]` | lists the keys `get`/`set` know |
+| `params [filter]` | lists the keys `get`/`set` know; a param whose `display` converts it (a scale, an offset or named options) also gives both numbers, "(stored 10, the panel shows 9)", from the open photo or else the default. `get` and `set` always use the stored one, so scripts and recorded actions keep their meaning |
 | `fx list` | effects, with kind and params |
 | `fx new <name> [--glsl\|--js]` | creates one from a template and opens the editor (GLSL default) |
 | `fx edit <name>` / `fx rm <name>` | edit / delete |

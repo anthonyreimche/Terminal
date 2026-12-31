@@ -15,8 +15,8 @@ Type `help` for the list, or `help <command>` for one. As you type, a list shows
 | Command | What it does |
 |---|---|
 | `photos` | The photos commands work on: the photo open in Develop, or the Library selection |
-| `params [filter]` | The develop values `get` and `set` know |
-| `get <key>` / `set <key> <value> …` | Read or change values of the open photo; one `set` is one undo step |
+| `params [filter]` | The develop values `get` and `set` know, with the stored number and the shown one where a panel shows another |
+| `get <key>` / `set <key> <value> …` | Read or change values of the open photo, by the number stored; one `set` is one undo step |
 | `fx list` | Your effects |
 | `fx new <name> [--glsl\|--js\|--gmic]` | Write a new effect (GLSL by default; G'MIC needs the G'MIC extension) |
 | `fx edit <name>` / `fx rm <name>` | Change or delete one |

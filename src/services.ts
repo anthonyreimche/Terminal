@@ -7,7 +7,7 @@ import { runJsEffect } from "./effects/js-runner";
 import { runExtensionCommand } from "./extension-commands";
 import { readEffects, readEndpoints, writeEffects, writeEndpoints } from "./library";
 import { bytesToFloats, decodeImage, encodePng, importBeside } from "./pixels";
-import type { CatalogPhoto, ExportSettings, SafelightAPI } from "./safelight";
+import type { CatalogPhoto, ExportSettings, ParamDisplay, SafelightAPI } from "./safelight";
 import { scriptSize, timeLimitSeconds } from "./settings";
 
 /** A photo's render for a script or an endpoint. Core stops it partway
@@ -28,6 +28,10 @@ export async function renderPhoto(
   if (!rendered?.blob) throw new Error("Safelight couldn't render the photo");
   return rendered.blob;
 }
+
+/** Whether a control shows another number than the photo stores, or a name in
+ *  its place. A unit alone changes neither. */
+const converts = ({ scale = 1, offset = 0, options }: ParamDisplay): boolean => scale !== 1 || offset !== 0 || options !== undefined;
 
 export function createServices(api: SafelightAPI, live: LiveEffects, edit: (target: EditTarget) => void, onEffectsSaved: () => void): Services {
   const sessionKeys = new Map<string, string>();
@@ -92,6 +96,12 @@ export function createServices(api: SafelightAPI, live: LiveEffects, edit: (targ
         if (entry) return entry[1];
         if (api.develop.adjustments.list().some((a) => a.key === key)) return api.develop.adjustments.get(key);
         return state.paramBag[key] ?? api.params.get(key)?.default;
+      },
+      shown: (key) => {
+        const param = api.params.get(key);
+        if (!param?.display || !converts(param.display)) return null;
+        const stored = (openPhoto() ? developStore().paramBag[key] : undefined) ?? param.default;
+        return typeof stored === "number" ? { stored, shown: api.params.format(key, stored) } : null;
       },
       set: (key, value) => {
         const state = developStore();
