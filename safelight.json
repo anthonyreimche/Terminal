@@ -3,6 +3,7 @@
   "name": "Terminal",
   "version": "1.4.0",
   "description": "A console under the main view (Ctrl+`) for scripted effects, live GLSL and JavaScript, and for sending photos to imaging APIs you set up yourself.",
+  "icon": "https://cdn.jsdelivr.net/gh/anthonyreimche/Terminal@main/media/icon.jpg",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
   "license": "GPL-3.0-or-later",
