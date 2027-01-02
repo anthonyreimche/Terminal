@@ -2,6 +2,8 @@
 
 A console under the main view for scripted effects and for imaging services you set up yourself. Press **Ctrl+`** to open or close it, in any module. (Change the shortcut in Preferences ▸ Shortcuts.)
 
+![Two typed lines change a photo of a star lamp: one sets the exposure, the other turns on a written effect that makes the lamp gold.](media/clip-commands.webp)
+
 Needs Safelight 3.2.11.
 
 ## Languages
